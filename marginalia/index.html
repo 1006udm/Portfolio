@@ -315,6 +315,9 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
 .tile-album{border-radius:6px}
 .tile-podcast{border-radius:50%}
 .tile-article{border-radius:4px 14px 4px 4px}
+.lib-sub{width:100%;padding-left:12px;border-left:2px solid var(--line)}
+.lib-sub .chip{font-size:12.5px;padding:4px 11px}
+.lib-sub .chip small{opacity:.65}
 .tile-movie{border-radius:3px;aspect-ratio:2/3!important;height:auto}
 .movie-only[hidden]{display:none}
 .lib-tools{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
@@ -1332,7 +1335,7 @@ V.research=()=>{
   </div>`;
 };
 let mediaFilter='all', mediaSort='recent';
-const LIB={kind:'all', status:'all', sort:'title-az'};
+const LIB={kind:'all', status:'all', sort:'title-az', mtype:'all'};
 try{ Object.assign(LIB, JSON.parse(localStorage.getItem('marginalia.lib')||'{}')); }catch(e){}
 const SORTS=[
   ['Custom',[['custom-asc','My order (drag to arrange)']]],
@@ -1345,7 +1348,8 @@ const SORTS=[
 function libItems(){
   const items=[...S.books.map(b=>({k:'book',o:b,title:b.title,who:b.author,pub:pubTime(b.published),pubLabel:b.published,logged:b.added,fin:b.status==='done'?b.finishedAt:null,done:b.status==='done'})),
                ...S.media.map(m=>({k:'media',o:m,title:m.title,who:m.creator,pub:null,pubLabel:'',logged:m.added,fin:m.status==='done'?m.finishedAt:null,done:m.status==='done'}))];
-  return items.filter(x=>(LIB.kind==='all'||(LIB.kind==='movie'?x.k==='media'&&x.o.type==='movie':LIB.kind==='media'?x.k==='media'&&x.o.type!=='movie':x.k===LIB.kind))&&(LIB.status==='all'||(LIB.status==='done'?x.done:!x.done)));
+  if(LIB.kind==='movie'){ LIB.kind='media'; LIB.mtype='movie'; }
+  return items.filter(x=>(LIB.kind==='all'||(LIB.kind==='media'?x.k==='media'&&(!LIB.mtype||LIB.mtype==='all'||x.o.type===LIB.mtype):x.k===LIB.kind))&&(LIB.status==='all'||(LIB.status==='done'?x.done:!x.done)));
 }
 const surnameFirst = n => { const parts=String(n||'').trim().split(/\s+/); if(parts.length<2) return n||''; const last=parts.pop(); return last+', '+parts.join(' '); };
 const whoKey = x => x.k==='book' ? surnameFirst(x.who) : (x.who||'');
@@ -1389,11 +1393,12 @@ V.library=()=>{
   items.forEach(x=>{ const g=groupOf(x); if(g!==null&&g!==last){ rows+=`<div class="group-h">${esc(g)}</div>`; last=g; } rows+=libRow(x); });
   const label=SORTS.flatMap(([g,o])=>o.map(([v,l])=>[v,g+', '+l.toLowerCase()])).find(([v])=>v===LIB.sort)[1];
   return `<div class="page">
-  <header class="page-head"><h1>Library</h1><p class="sub">Everything you've logged, books and media together.</p>
+  <header class="page-head"><h1>Library</h1><p class="sub">Everything you've logged, books and media (albums, articles, movies and podcasts) together.</p>
     <div class="stats"><span><b>${S.books.length}</b>books</span><span><b>${S.media.length}</b>media</span><span><b>${all.filter(Boolean).length}</b>finished</span><span><b>${all.filter(x=>!x).length}</b>not finished</span></div></header>
   <div class="lib-tools">
     <div class="left">
-      <div class="filters" aria-label="Type">${[['all','All'],['book','Books'],['movie','Movies'],['media','Media']].map(([v,l])=>`<button class="chip ${LIB.kind===v?'on':''}" data-act="lib" data-k="kind" data-val="${v}">${l}</button>`).join('')}</div>
+      <div class="filters" aria-label="Type">${[['all','All'],['book','Books'],['media','Media']].map(([v,l])=>`<button class="chip ${LIB.kind===v?'on':''}" data-act="lib" data-k="kind" data-val="${v}">${l}</button>`).join('')}</div>
+      ${LIB.kind==='media'?`<div class="filters lib-sub" aria-label="Media type">${[['all','All media'],...Object.entries(MT).sort((a,b)=>a[1].l.localeCompare(b[1].l)).map(([k,v])=>[k,v.l])].map(([v,l])=>`<button class="chip ${(LIB.mtype||'all')===v?'on':''}" data-act="lib" data-k="mtype" data-val="${v}">${l} <small>${v==='all'?S.media.length:S.media.filter(m=>m.type===v).length}</small></button>`).join('')}</div>`:''}
       <div class="seg" aria-label="Status">${[['all','All'],['open','Not finished'],['done','Finished']].map(([v,l])=>`<button class="${LIB.status===v?'on':''}" data-act="lib" data-k="status" data-val="${v}">${l}</button>`).join('')}</div>
     </div>
     <label class="sort-sel">Sort<select id="lib-sort" aria-label="Sort library">${SORTS.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,l])=>`<option value="${v}" ${LIB.sort===v?'selected':''}>${g}: ${l}</option>`).join('')}</optgroup>`).join('')}</select></label>
