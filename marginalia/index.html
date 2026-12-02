@@ -808,6 +808,18 @@ a.wikilink::before{content:"↗ ";font-size:.75em;opacity:.7}
 .sheet:has([data-act="theme"]) .btn-primary:hover{background:var(--accent-2,#333)!important;border-color:var(--accent-2,#333)!important}
 /* Wikipedia autofill in the book sheet */
 .wiki-fill{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--muted);font-weight:400}
+.acct-block{display:flex;flex-direction:column;gap:6px}
+.acct-me{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:15px}
+.acct-me span{color:var(--muted);font-size:13px}
+.acct-me-s,.acct-intro{margin:0;color:var(--muted);font-size:14px}
+.acct-row{display:flex;flex-wrap:wrap;gap:8px}
+.acct-opt{font-weight:400;font-size:11px;color:var(--faint);text-transform:none;letter-spacing:0}
+.acct-note{font-weight:400;color:var(--faint);font-size:12px;min-height:1em}
+.acct-note.good{color:var(--accent-ink,var(--accent))}.acct-note.bad{color:var(--danger)}
+.acct-err{margin:0;color:var(--danger);font-size:13px}
+.acct-danger{background:var(--danger)!important;border-color:var(--danger)!important;color:#fff!important}
+.acct-danger-t{color:var(--danger)!important}
+.wf-link{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.wf-link .inp{flex:1;min-width:160px;padding:7px 10px;font-size:13px}.wf-link .btn{padding:6px 12px;font-size:13px}
 .logged-l{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--muted)}
 .logged-l b{font-weight:500;color:var(--ink);font-size:15px;padding:9px 0 0}
 .logged-l small{font-weight:400;color:var(--faint);font-size:12px}
@@ -975,7 +987,7 @@ if(S.ver<4){ const sd=seed(); // logged + finished dates
   S.ver=4; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 if(!Array.isArray(S.media)||S.ver<3){ const sd=seed(); if(!Array.isArray(S.media)) S.media=sd.media; if(!Array.isArray(S.moments)) S.moments=[]; S.ver=Math.max(S.ver,3); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 let saveT;
-function persist(){ S.editedAt=Date.now(); if(!siteDirty){ siteDirty=true; updateSaveUI(); } clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Couldn\u2019t save in this browser. Large images may be too big.'); } renderSide(); },300); }
+function persist(){ S.editedAt=Date.now(); if(typeof queueSync==='function') queueSync(); if(!siteDirty){ siteDirty=true; updateSaveUI(); } clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Couldn\u2019t save in this browser. Large images may be too big.'); } renderSide(); },300); }
 
 if(S.ver<5){ // mind maps become 3D trees; add research hopes
   const sd=seed();
@@ -1923,8 +1935,8 @@ async function wikidataFill(qid){ if(!qid) return {};
     const g=vals('P136').map(v=>lab(v.id)).filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)); if(g.length) out.genres=g;
     const pub=vals('P123').map(v=>lab(v.id)).filter(Boolean); if(pub.length) out.publisher=pub.join(', '); }
   return out; }
-async function wikiBook(title,author){
-  const p=await wikiPick(title,author); if(!p) return null;
+async function wikiBook(title,author,page){
+  const p=page||await wikiPick(title,author); if(!p) return null;
   const qid=p.pageprops&&p.pageprops.wikibase_item;
   const [wt,sum,wd]=await Promise.all([
     wjson(`${WIKI_API}?action=parse&format=json&origin=*&page=${enc(p.title)}&prop=wikitext&section=0&redirects=1`).then(r=>r.parse&&r.parse.wikitext&&r.parse.wikitext['*']||'').catch(()=>''),
@@ -1944,20 +1956,21 @@ function mountWikiFill(s,b){
   const ids={genres:'#bk-genres',pages:'#bk-pages',published:'#bk-published',publisher:'#bk-publisher'};
   const filled={}; let found=null, seq=0, t=0;
   const show=html=>{ box.innerHTML=html; box.hidden=false; };
-  async function look(force){
-    const title=$('#bk-title',s).value.trim(), author=$('#bk-author',s).value.trim(); if(title.length<2) return;
-    const my=++seq; show(`<span class="wf-busy">Looking up “${esc(title)}” on Wikipedia…</span>`);
-    let r=null; try{ r=await wikiBook(title,author); }catch(e){ r=undefined; }
+  async function look(force,page){
+    const title=$('#bk-title',s).value.trim(), author=$('#bk-author',s).value.trim(); if(title.length<2&&!page) return;
+    const my=++seq; show(`<span class="wf-busy">Looking up “${esc(page?page.title:title)}” on Wikipedia…</span>`);
+    let r=null; try{ r=await wikiBook(title,author,page); }catch(e){ r=undefined; }
     if(my!==seq||!s.isConnected) return;
     if(r===undefined){ show(`<span>Wikipedia didn’t answer. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">try again</button>.</span>`); return; }
-    if(!r){ found=null; show(`<span>No Wikipedia article found for “${esc(title)}”. Fill the details in by hand.</span>`); return; }
-    found=r; let n=0;
+    if(!r){ found=null; show(linkAsk(title)); return; }
+    found=r; let n=0; if(page&&!$('#bk-title',s).value.trim()){ $('#bk-title',s).value=normTitle(r.wikiTitle); }
     Object.entries(ids).forEach(([k,sel])=>{ const el=$(sel,s), v=r[k]; if(v==null||v==='') return; if(!force&&el.value.trim()&&!filled[k]) return; el.value=Array.isArray(v)?v.join(', '):v; filled[k]=1; n++; el.classList.add('wf-filled'); });
     const au=$('#bk-author',s); if(!au.value.trim()&&r.author){ au.value=r.author.split(',')[0]; au.classList.add('wf-filled'); }
     show(`${r.cover?`<img class="wf-cover" src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">`:''}<span class="wf-t"><b>Filled ${n} detail${n===1?'':'s'}${r.cover?' and the cover':''} from Wikipedia</b><small>Matched <a href="${esc(r.wiki)}" target="_blank" rel="noopener">${esc(r.wikiTitle)}</a>. Check them before saving.</small></span>
       <span class="wf-acts"><button type="button" class="wf-b" data-wf="undo">Not this book</button></span>`); }
   box.onclick=e=>{ const a=e.target.closest('[data-wf]'); if(!a) return;
     if(a.dataset.wf==='retry'){ look(true); return; }
+    if(a.dataset.wf==='link'){ useLink(box,(page)=>look(true,page),l=>{ found=l; }); return; }
     if(a.dataset.wf==='undo'){ Object.keys(filled).forEach(k=>{ const el=$(ids[k],s); el.value=b?(Array.isArray(b[k])?b[k].join(', '):(b[k]??'')):''; el.classList.remove('wf-filled'); delete filled[k]; }); found=null; show(`<span>Cleared. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">search again</button>.</span>`); } };
   const btn=$('#bk-wiki-go',s); if(btn){ btn.hidden=false; btn.onclick=()=>look(true); }
   if(!b){ const ready=()=>$('#bk-title',s).value.trim().length>1&&$('#bk-author',s).value.trim().length>1;
@@ -1966,6 +1979,22 @@ function mountWikiFill(s,b){
   return ()=>found; }
 
 /* ---------- movies: Wikipedia autofill and Letterboxd import ---------- */
+/* ---------- when Wikipedia has nothing: let the reader add a link instead ---------- */
+function wikiTitleFromUrl(u){ const m=String(u).match(/^https?:\/\/(?:[a-z]+\.)?(?:m\.)?wikipedia\.org\/wiki\/([^#?]+)/i); return m?decodeURIComponent(m[1]).replace(/_/g,' '):null; }
+async function wikiPageByTitle(t){ const j=await wjson(`${WIKI_API}?action=query&format=json&origin=*&titles=${enc(t)}&redirects=1&prop=pageprops|info&ppprop=wikibase_item&inprop=url`);
+  const p=Object.values((j.query&&j.query.pages)||{})[0]; return p&&!('missing' in p)?p:null; }
+function linkLabelOf(u){ try{ const h=new URL(u).hostname.replace(/^www\./,''); return {'goodreads.com':'Goodreads','letterboxd.com':'Letterboxd','boxd.it':'Letterboxd','open.spotify.com':'Spotify','podcasts.apple.com':'Apple Podcasts','youtube.com':'YouTube','imdb.com':'IMDb','storygraph.com':'StoryGraph','app.thestorygraph.com':'StoryGraph','bandcamp.com':'Bandcamp'}[h]||(/substack\.com$/.test(h)?'Substack':h); }catch(e){ return 'Link'; } }
+function linkAsk(title){ return `<span class="wf-t"><b>No Wikipedia article found for “${esc(title)}”.</b><small>Fill the details in by hand, or paste a link to it: a Wikipedia page fills the details in, and any other page (Goodreads, Letterboxd, a shop or the author’s site) is saved as its link.</small>
+  <span class="wf-link"><input class="inp" data-wf-url type="url" inputmode="url" placeholder="https://…" aria-label="Link to this title"><button type="button" class="btn btn-ghost" data-wf="link">Add link</button></span></span>`; }
+const normTitle=t=>String(t||'').replace(/\s*\([^)]*\)\s*$/,'');
+async function useLink(box,lookPage,setFound){
+  const inp=box.querySelector('[data-wf-url]'); let u=(inp&&inp.value||'').trim(); if(!u){ inp&&inp.focus(); toast('Paste a link first'); return; }
+  if(!/^https?:\/\//i.test(u)) u='https://'+u; try{ new URL(u); }catch(e){ toast('That doesn’t look like a link'); return; }
+  const wt=wikiTitleFromUrl(u);
+  if(wt){ let page=null; try{ page=await wikiPageByTitle(wt); }catch(e){} if(page){ lookPage(page); return; } toast('That Wikipedia page couldn’t be found'); return; }
+  const label=linkLabelOf(u); setFound({link:u,linkLabel:label});
+  box.innerHTML=`<span class="wf-t"><b>Link added: ${esc(label)}</b><small><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.length>70?u.slice(0,67)+'…':u)}</a> will show on its page. Fill the other details in by hand.</small></span>`; }
+
 /* ---------- autofill media (albums, podcasts, movies, articles) from Wikipedia and Wikidata ---------- */
 const MEDIA_Q={album:'album',podcast:'podcast',movie:'film',article:'essay'};
 const MEDIA_RE={album:/\((?:[^)]*\s)?album\)/i,podcast:/\(podcast\)/i,movie:/\((?:\d{4} )?film\)/i,article:/\((?:essay|article)\)/i};
@@ -1987,9 +2016,9 @@ async function wdFacts(qid){ if(!qid) return {};
     const cr=ids.creator.map(L).filter(Boolean); if(cr.length) out.creator=cr.join(', ');
     const pb=ids.publisher.map(L).filter(Boolean); if(pb.length) out.publisher=pb[0]; }
   return out; }
-async function wikiMedia(type,title,creator){
-  const p=await wikiPick(title,creator,MEDIA_Q[type]||''); if(!p) return null;
-  if(type==='article'&&!MEDIA_RE.article.test(p.title)&&normT(p.title)!==normT(title)) return null;
+async function wikiMedia(type,title,creator,page){
+  const p=page||await wikiPick(title,creator,MEDIA_Q[type]||''); if(!p) return null;
+  if(!page&&type==='article'&&!MEDIA_RE.article.test(p.title)&&normT(p.title)!==normT(title)) return null;
   const qid=p.pageprops&&p.pageprops.wikibase_item;
   const [wt,sum,wd]=await Promise.all([
     wjson(`${WIKI_API}?action=parse&format=json&origin=*&page=${enc(p.title)}&prop=wikitext&section=0&redirects=1`).then(r=>r.parse&&r.parse.wikitext&&r.parse.wikitext['*']||'').catch(()=>''),
@@ -2012,20 +2041,21 @@ function mountMediaFill(s,m){
   let found=null, seq=0, t=0; const filled=new Set();
   const type=()=>{ const on=$('#md-type .on',s); return on?on.dataset.t:'article'; };
   const set=(sel,v,force)=>{ const el=$(sel,s); if(!el||v==null||v==='') return; if(!force&&el.value.trim()&&!filled.has(sel)) return; el.value=v; el.classList.add('wf-filled'); filled.add(sel); };
-  async function look(force){
-    const title=$('#md-title',s).value.trim(), creator=$('#md-creator',s).value.trim(); if(title.length<2) return;
-    const tp=type(), my=++seq; box.hidden=false; box.innerHTML=`<span class="wf-busy">Looking up “${esc(title)}” on Wikipedia…</span>`;
-    let r=null; try{ r=await wikiMedia(tp,title,creator); }catch(e){ r=undefined; }
+  async function look(force,page){
+    const title=$('#md-title',s).value.trim(), creator=$('#md-creator',s).value.trim(); if(title.length<2&&!page) return;
+    const tp=type(), my=++seq; box.hidden=false; box.innerHTML=`<span class="wf-busy">Looking up “${esc(page?page.title:title)}” on Wikipedia…</span>`;
+    let r=null; try{ r=await wikiMedia(tp,title,creator,page); }catch(e){ r=undefined; }
     if(my!==seq||!s.isConnected) return;
     if(r===undefined){ box.innerHTML='<span>Wikipedia didn’t answer. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">try again</button>.</span>'; return; }
-    if(!r){ found=null; box.innerHTML=`<span>No Wikipedia article found for “${esc(title)}”.${tp==='article'?' Most articles aren’t on Wikipedia, so fill these in by hand.':' Fill the details in by hand.'}</span>`; return; }
-    found=r; let n=0; const c0=filled.size;
+    if(!r){ found=null; box.innerHTML=linkAsk(title); return; }
+    found=r; if(page&&!$('#md-title',s).value.trim()) $('#md-title',s).value=normTitle(r.wikiTitle); let n=0; const c0=filled.size;
     set('#md-genres',(r.genres||[]).join(', '),force); set('#md-pub',r.published,force); set('#md-publisher',r.publisher,force);
     if(r.secs){ set('#md-min',String(Math.floor(r.secs/60)),force); set('#md-sec',String(r.secs%60),force); }
     if(!creator&&r.creator) set('#md-creator',r.creator,true);
     n=s.querySelectorAll('.wf-filled').length;
     box.innerHTML=`${r.cover?`<img class="wf-cover${tp==='album'||tp==='podcast'?' sq':''}" src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">`:''}<span class="wf-t"><b>Filled ${n} detail${n===1?'':'s'}${r.cover?' and the cover':''} from Wikipedia</b><small>Matched <a href="${esc(r.wiki)}" target="_blank" rel="noopener">${esc(r.wikiTitle)}</a>. Check them before saving.</small></span><span class="wf-acts"><button type="button" class="wf-b" data-wf="undo">Not this one</button></span>`; }
   box.onclick=e=>{ const a=e.target.closest('[data-wf]'); if(!a) return; if(a.dataset.wf==='retry'){ look(true); return; }
+    if(a.dataset.wf==='link'){ useLink(box,(page)=>look(true,page),l=>{ found=l; }); return; }
     found=null; filled.forEach(sel=>{ const el=$(sel,s); el.value=''; el.classList.remove('wf-filled'); }); filled.clear(); box.innerHTML='<span>Cleared. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">search again</button>.</span>'; };
   const ready=()=>$('#md-title',s).value.trim().length>1&&$('#md-creator',s).value.trim().length>1;
   const kick=()=>{ clearTimeout(t); if(ready()) t=setTimeout(()=>look(false),800); };
@@ -2053,6 +2083,104 @@ async function importLetterboxd(files){
       else { updated++; if(uri&&!m.lb) m.lb=uri; if(!want&&m.status!=='done'){ m.status='done'; m.finishedAt=when; } }
       if(!isNaN(rating)) m.reaction=rating>=4?'happy':rating<=2?'sad':m.reaction; }); }
   persist(); return {added,updated,skipped}; }
+
+/* ---------- profiles: optional sign-in so a library follows you to any browser ---------- */
+const MG_API_DEFAULT=''; // the Marginalia accounts Worker on Cloudflare (free plan); empty hides profiles
+const MG_API=(()=>{ try{ return localStorage.getItem('marginalia.api')||MG_API_DEFAULT; }catch(e){ return MG_API_DEFAULT; } })().replace(/\/+$/,'');
+const ACC_KEY='marginalia.session';
+let acct=null; try{ acct=JSON.parse(localStorage.getItem(ACC_KEY)||'null'); }catch(e){}
+let syncT=0, syncBusy=false, syncMsg='', syncAt=0;
+const accOn=()=>!!MG_API&&!window.claude;
+function saveAcct(){ try{ acct?localStorage.setItem(ACC_KEY,JSON.stringify(acct)):localStorage.removeItem(ACC_KEY); }catch(e){} }
+async function api(path,opt){ opt=opt||{}; const h=Object.assign({'Content-Type':'application/json'},opt.headers||{}); if(acct&&acct.token) h.Authorization='Bearer '+acct.token;
+  let r; try{ r=await fetch(MG_API+path,Object.assign({},opt,{headers:h})); }catch(e){ return {ok:false,status:0,j:{}}; }
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(r.status===401&&acct&&!/^\/(login|signup|delete)$/.test(path)){ acct=null; saveAcct(); toast('You were signed out. Your library is still in this browser.'); renderSide(); }
+  return {ok:r.ok,status:r.status,j}; }
+// the password is stretched in the browser first, so the server never sees it
+async function pwKey(username,pw){ const te=new TextEncoder(); const key=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('marginalia|'+username.toLowerCase()),iterations:150000},key,256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits))); }
+function libPayload(){ const c=Object.assign({},S); delete c.storeCache; delete c.nearCache; return JSON.stringify(c); }
+function adoptLib(data,updated){ if(!data||!Array.isArray(data.books)) return; S=data; ['media','moments','hopes','comments','reminders','notes','passages','maps'].forEach(k=>{ if(!Array.isArray(S[k])) S[k]=[]; });
+  acct.base=updated; saveAcct(); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} hist.length=0; if(!valid(route)) route={v:'home'}; render(); }
+function setSync(msg){ syncMsg=msg; syncAt=Date.now(); const el=$('#acct-sync'); if(el) el.textContent=syncLine(); }
+function syncLine(){ return syncBusy?'Syncing…':syncMsg?syncMsg+(syncMsg==='Synced'?' '+ago(syncAt):''):''; }
+async function pushLib(force){ if(!acct||!accOn()) return; if(syncBusy){ clearTimeout(syncT); syncT=setTimeout(()=>pushLib(force),1500); return; }
+  syncBusy=true; setSync('');
+  const r=await api('/library',{method:'PUT',body:libPayload(),headers:Object.assign({'X-Base':String(acct.base||0)},force?{'X-Force':'1'}:{})});
+  syncBusy=false;
+  if(r.ok){ acct.base=r.j.updated; saveAcct(); setSync('Synced'); return; }
+  if(r.status===409){ const g=await api('/library'); if(g.ok&&g.j.data){ if((g.j.data.editedAt||0)>(S.editedAt||0)){ adoptLib(g.j.data,g.j.updated); toast('Loaded newer changes from another browser'); setSync('Synced'); } else { acct.base=g.j.updated; saveAcct(); return pushLib(); } } return; }
+  setSync(r.status===413?'Too big to sync. Remove some uploaded covers.':r.status===0?'Offline. Will sync when you’re back.':'Not synced yet'); }
+function queueSync(){ if(!acct||!accOn()) return; clearTimeout(syncT); syncT=setTimeout(()=>pushLib(false),2500); }
+async function pullLib(){ if(!acct||!accOn()) return; const g=await api('/library'); if(!g.ok) return;
+  if(g.j.data&&(g.j.data.editedAt||0)>(S.editedAt||0)) adoptLib(g.j.data,g.j.updated);
+  else if(!g.j.data||(S.editedAt||0)>(g.j.data.editedAt||0)){ acct.base=g.j.updated; saveAcct(); pushLib(!g.j.data); }
+  else { acct.base=g.j.updated; saveAcct(); setSync('Synced'); } }
+const ACC_ERR={username_taken:'That username is taken. Try another one.',username_invalid:'Use 3 to 24 letters, numbers, dots or underscores.',email_invalid:'That email doesn’t look right. You can leave it blank.',
+  bad_login:'That username and password don’t match.',locked:'Too many tries. Wait 15 minutes and try again.',server:'Something went wrong on the server. Try again in a minute.'};
+function accountSheet(mode){
+  const up=mode==='signup';
+  sheet(`<h2>${up?'Create a profile':'Sign in'}</h2>
+    <p class="acct-intro">${up?'A profile saves your library online, so you can open it in any browser. It’s optional: Marginalia works the same without one.':'Sign in to open your library from another browser.'}</p>
+    <form id="acct-form" style="display:flex;flex-direction:column;gap:12px" novalidate>
+      <label>Username<input class="inp" id="ac-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required placeholder="e.g. diyareads"><small id="ac-user-note" class="acct-note">${up?'3 to 24 letters, numbers, dots or underscores. It has to be unique.':''}</small></label>
+      ${up?`<label>Email <span class="acct-opt">optional</span><input class="inp" id="ac-email" type="email" autocomplete="email" placeholder="you@example.com"></label>`:''}
+      <label>Password<input class="inp" id="ac-pw" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="8" required placeholder="${up?'At least 8 characters':''}"></label>
+      <p class="acct-err" id="ac-err" role="alert" hidden></p>
+      <div class="sheet-row"><button type="button" class="btn btn-quiet" data-act="${up?'acct-signin':'acct-signup'}">${up?'I have a profile':'Create a profile instead'}</button><button class="btn btn-primary" type="submit" id="ac-go">${up?'Create profile':'Sign in'}</button></div>
+    </form>`, s=>{
+    const user=$('#ac-user',s), note=$('#ac-user-note',s), err=$('#ac-err',s), go=$('#ac-go',s); user.focus();
+    const fail=m=>{ err.textContent=m; err.hidden=false; go.disabled=false; go.textContent=up?'Create profile':'Sign in'; };
+    let t=0; if(up) user.oninput=()=>{ clearTimeout(t); const u=user.value.trim().toLowerCase(); note.classList.remove('bad','good');
+      if(!u){ note.textContent='3 to 24 letters, numbers, dots or underscores. It has to be unique.'; return; }
+      if(!/^[a-z0-9_.]{3,24}$/.test(u)){ note.textContent='Use 3 to 24 letters, numbers, dots or underscores.'; note.classList.add('bad'); return; }
+      t=setTimeout(async()=>{ const r=await api('/available?u='+enc(u)); if(user.value.trim().toLowerCase()!==u) return; if(!r.ok){ note.textContent='Couldn’t check right now.'; return; }
+        note.textContent=r.j.available?'@'+u+' is available':'@'+u+' is taken'; note.classList.add(r.j.available?'good':'bad'); },450); };
+    $('#acct-form',s).onsubmit=async e=>{ e.preventDefault(); err.hidden=true;
+      const u=user.value.trim().toLowerCase(), pw=$('#ac-pw',s).value, email=up?$('#ac-email',s).value.trim():'';
+      if(!/^[a-z0-9_.]{3,24}$/.test(u)) return fail(ACC_ERR.username_invalid);
+      if(pw.length<8) return fail('Use a password with at least 8 characters.');
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(ACC_ERR.email_invalid);
+      go.disabled=true; go.textContent=up?'Creating…':'Signing in…';
+      const key=await pwKey(u,pw);
+      const r=await api(up?'/signup':'/login',{method:'POST',body:JSON.stringify({username:u,email,pw:key})});
+      if(!r.ok) return fail(r.status===0?'Can’t reach the server. Check your connection.':ACC_ERR[r.j.error]||ACC_ERR.server);
+      acct={username:r.j.username,token:r.j.token,base:0}; saveAcct();
+      if(up){ await pushLib(true); closeSheet(); renderSide(); toast('Profile created. Your library is saved to @'+acct.username); return; }
+      const g=await api('/library');
+      if(g.ok&&g.j.data){ const mine=!!S.editedAt&&JSON.stringify(S.books)!==JSON.stringify(g.j.data.books);
+        if(mine) return chooseLib(g.j);
+        adoptLib(g.j.data,g.j.updated); closeSheet(); toast('Signed in as @'+acct.username); }
+      else { await pushLib(true); closeSheet(); renderSide(); toast('Signed in as @'+acct.username+'. This browser’s library is now saved to it.'); } }; });
+}
+function chooseLib(server){
+  sheet(`<h2>Which library?</h2><p class="acct-intro">This browser has its own library, and @${esc(acct.username)} has a saved one. Choose which to keep.</p>
+    <div class="sheet-opts" style="display:flex;flex-direction:column;gap:8px">
+      <button class="sheet-opt" data-pick="server"><span><b>Use my profile’s library</b><small>Saved ${esc(new Date(server.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · ${server.data.books.length} books · ${(server.data.notes||[]).length} notes. Replaces what’s in this browser.</small></span></button>
+      <button class="sheet-opt" data-pick="local"><span><b>Keep this browser’s library</b><small>${S.books.length} books · ${S.notes.length} notes. Replaces what’s saved in your profile.</small></span></button></div>`, s=>{
+    s.addEventListener('click',async e=>{ const b=e.target.closest('[data-pick]'); if(!b) return; closeSheet();
+      if(b.dataset.pick==='server'){ adoptLib(server.data,server.updated); toast('Loaded your library from @'+acct.username); }
+      else { acct.base=server.updated; await pushLib(true); renderSide(); toast('Saved this browser’s library to @'+acct.username); } }); });
+}
+async function signOut(){ if(!acct) return; clearTimeout(syncT); await pushLib(false); await api('/logout',{method:'POST'});
+  acct=null; saveAcct(); S=seed(); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} hist.length=0; route={v:'home'}; closeSheet(); render();
+  toast('Signed out. Your library is saved to your profile.'); }
+function deleteSheet(){
+  sheet(`<h2>Delete profile</h2><p class="acct-intro">This permanently deletes @${esc(acct.username)} and the library saved to it. The copy in this browser stays. This can’t be undone.</p>
+    <form id="del-form" style="display:flex;flex-direction:column;gap:12px"><label>Password<input class="inp" id="del-pw" type="password" autocomplete="current-password" required></label><p class="acct-err" id="del-err" role="alert" hidden></p>
+    <div class="sheet-row"><button type="button" class="btn btn-quiet" data-act="close-sheet">Cancel</button><button class="btn btn-primary acct-danger" type="submit">Delete profile</button></div></form>`, s=>{
+    $('#del-pw',s).focus();
+    $('#del-form',s).onsubmit=async e=>{ e.preventDefault(); const r=await api('/delete',{method:'POST',body:JSON.stringify({pw:await pwKey(acct.username,$('#del-pw',s).value)})});
+      if(!r.ok){ const x=$('#del-err',s); x.textContent=r.status===401?'That password isn’t right.':'Couldn’t delete it right now. Try again.'; x.hidden=false; return; }
+      acct=null; saveAcct(); closeSheet(); renderSide(); toast('Profile deleted. Your library is still in this browser.'); }; });
+}
+function accountBlock(){ if(!accOn()) return '';
+  return acct?`<div class="acct-block"><div class="field-l">Profile</div><p class="acct-me"><b>@${esc(acct.username)}</b><span id="acct-sync">${esc(syncLine()||'Saved online')}</span></p>
+      <div class="acct-row"><button type="button" class="btn btn-ghost" data-act="acct-sync">Sync now</button><button type="button" class="btn btn-ghost" data-act="acct-out">Sign out</button><button type="button" class="btn btn-quiet acct-danger-t" data-act="acct-del">Delete profile</button></div></div>`
+    :`<div class="acct-block"><div class="field-l">Profile <span class="acct-opt">optional</span></div><p class="acct-me-s">Save your library online with just a username and password, and open it in any browser.</p>
+      <div class="acct-row"><button type="button" class="btn btn-ghost" data-act="acct-signup">Create a profile</button><button type="button" class="btn btn-ghost" data-act="acct-signin">Sign in</button></div></div>`; }
 
 /* ---------- Discover: write and publish articles, linked to Substack ---------- */
 const isArticle=n=>!!(n&&n.article);
@@ -2657,7 +2785,8 @@ function bookSheet(b){
           pages:parseInt($('#bk-pages',s).value)||null, published:$('#bk-published',s).value.trim(), publisher:$('#bk-publisher',s).value.trim(),
           themes:$('#bk-themes',s).value.split('\n').map(x=>x.trim()).filter(Boolean)};
         const later=$('#bk-later',s).checked, w=wikiFound();
-        if(w){ f.wiki=w.wiki; if(w.cover&&!(b&&String(b.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
+        if(w&&w.link){ f.link=w.link; f.linkLabel=w.linkLabel; }
+        else if(w){ f.wiki=w.wiki; if(w.cover&&!(b&&String(b.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
         if(b){ if(w&&b.wikiNote) delete b.wikiNote; Object.assign(b,f); const df=$('#dt-fin',s); if(df&&df.value) b.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); if(later) reminderSheet(b,(b.themes||[])[0]); return; }
         const nb=Object.assign({id:uid('b'),added:Date.now(),status:'reading',progress:0,cover:PALETTE[S.books.length%PALETTE.length],reaction:null},f);
         S.books.push(nb); persist(); closeSheet(); go('book',nb.id); toast('Added to your shelf'); if(later) reminderSheet(nb,(nb.themes||[])[0]); }; });
@@ -2695,7 +2824,9 @@ function mediaSheet(m){
           secs:(parseInt($('#md-min',s).value)||0)*60+clamp(parseInt($('#md-sec',s).value)||0,0,59)};
         const y=f.published.match(/\b(18|19|20)\d{2}\b/); f.year=y?y[0]:(m&&m.year)||'';
         if(f.type==='movie'){ const lb=$('#md-lb',s).value.trim(); f.lb=lb?(/^https?:/.test(lb)?lb:'https://'+lb):''; }
-        const w=wikiFound(); if(w){ f.wiki=w.wiki; if(m&&m.wikiNote) delete m.wikiNote; if(w.cover&&!(m&&String(m.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
+        const w=wikiFound();
+        if(w&&w.link){ if(f.type==='movie'&&w.linkLabel==='Letterboxd') f.lb=w.link; else { f.link=w.link; f.linkLabel=w.linkLabel; } }
+        else if(w){ f.wiki=w.wiki; if(m&&m.wikiNote) delete m.wikiNote; if(w.cover&&!(m&&String(m.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
         if(m){ Object.assign(m,f); const df=$('#dt-fin',s); if(df&&df.value) m.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); return; }
         const nm=Object.assign({id:uid('md'),status:'want',added:Date.now(),cover:PALETTE[S.media.length%PALETTE.length],reaction:null},f);
         S.media.push(nm); persist(); closeSheet(); go('medium',nm.id); toast('Added to media'); }; });
@@ -2740,6 +2871,11 @@ const ACT={
   'rem-write':a=>{ const r=(S.reminders||[]).find(x=>x.id===a.dataset.id), b=r&&book(r.bookId); if(!b) return;
     const n={id:uid('n'),bookId:b.id,mediaId:null,title:r.theme,tags:[],html:`<p></p>`,updated:Date.now(),related:[]}; S.notes.push(n); r.noteId=n.id; persist(); go('note',n.id); },
   'site-save':()=>saveToSite(),
+  'acct-signup':()=>accountSheet('signup'),
+  'acct-signin':()=>accountSheet('signin'),
+  'acct-out':()=>signOut(),
+  'acct-sync':async()=>{ await pullLib(); await pushLib(false); const el=$('#acct-sync'); if(el) el.textContent=syncLine(); },
+  'acct-del':()=>deleteSheet(),
   lib:a=>{ LIB[a.dataset.k]=a.dataset.val; saveLib(); render(); },
   'media-filter':a=>{ mediaFilter=a.dataset.val; render(); },
   'media-sort':a=>{ mediaSort=a.dataset.val; render(); },
@@ -2755,12 +2891,13 @@ const ACT={
   find:a=>{ discQ=a.dataset.q; go('search'); },
   'create-map':a=>{ closeSheet(); newMap(a.dataset.book); },
   settings:()=>{ sheet(`<h2>Settings</h2>
+    ${accountBlock()}
     <div><div class="field-l">Appearance</div><div class="seg">${[['romantic','Romantic'],['undeniable','Undeniable'],['pixelated','Pixelated']].map(([v,l])=>`<button class="${theme===v?'on':''}" data-act="theme" data-val="${v}">${v==='romantic'?'<span class="theme-sw" aria-hidden="true"><i style="background:#2b5c47"></i><i style="background:#77204a"></i><i style="background:#f4c4b6"></i><i style="background:#b1d1a0"></i></span>':v==='undeniable'?'<span class="theme-sw" aria-hidden="true"><i style="background:#1e459f"></i><i style="background:#cf2a2a"></i><i style="background:#fabd32"></i></span>':v==='pixelated'?'<span class="theme-sw px" aria-hidden="true"><i style="background:#00ff00"></i><i style="background:#cccccc"></i><i style="background:#333333"></i></span>':''}${l}</button>`).join('')}</div></div>
     <form id="set-zip" class="zip-form"><label for="set-zip-in">ZIP code for nearby bookstores</label><div class="zip-row"><input class="inp" id="set-zip-in" inputmode="numeric" maxlength="5" placeholder="e.g. 91360" value="${esc(S.zip||'')}"><button class="btn btn-ghost" type="submit">Save</button></div></form>
     <form id="set-lb" class="zip-form"><label for="set-lb-in">Letterboxd username<small>Links each movie to your Letterboxd diary.</small></label><div class="zip-row"><input class="inp" id="set-lb-in" placeholder="e.g. yourname" autocapitalize="off" value="${esc(S.lbUser||'')}"><button class="btn btn-ghost" type="submit">Save</button></div></form>
     <div><div class="field-l">Import from Letterboxd</div><p style="margin:0 0 10px;color:var(--muted);font-size:14px">On Letterboxd, go to Settings, then Data, and export your data. Unzip it and choose watched.csv, diary.csv, ratings.csv or watchlist.csv here.</p>
       <label class="btn btn-ghost" style="display:inline-flex;cursor:pointer">Choose Letterboxd files<input type="file" id="lb-file" accept=".csv,text/csv" multiple hidden></label></div>
-    <div><div class="field-l">Sample library</div><p style="margin:0 0 10px;color:var(--muted);font-size:14px">Your notes are kept in this browser only. Restoring the sample replaces everything you've added.</p>
+    <div><div class="field-l">Sample library</div><p style="margin:0 0 10px;color:var(--muted);font-size:14px">${acct&&accOn()?`Your notes are saved in this browser and to @${esc(acct.username)}. Restoring the sample replaces everything you've added, in both places.`:`Your notes are kept in this browser only. Restoring the sample replaces everything you've added.`}</p>
     <button class="btn btn-ghost" data-act="reset" id="reset-btn">Restore sample library</button></div>
     <div><div class="field-l">About</div><p class="made-with" style="margin:0;color:var(--muted);font-size:14px">Marginalia was designed by Unnati Maharjan and built with the help of Claude, an AI assistant made by Anthropic.</p></div>
     <div class="sheet-row"><button class="btn btn-primary" data-act="close-sheet">Done</button></div>`, sh=>{ $('#set-zip',sh).onsubmit=e=>{ e.preventDefault(); const z=$('#set-zip-in',sh).value.trim(); if(z&&!/^\d{5}$/.test(z)){ toast('Enter a 5-digit ZIP code'); return; } S.zip=z||''; persist(); toast(z?'ZIP saved':'ZIP cleared'); closeSheet(); render(); };
@@ -2815,6 +2952,8 @@ async function wikiCovers(){
   if(changed){ persist(); if(route.v!=='note'&&route.v!=='map') render(); }
 }
 setTimeout(wikiCovers,600);
+if(acct&&accOn()) setTimeout(pullLib,300);
+addEventListener('online',()=>{ if(acct&&accOn()) pushLib(false); });
 setTimeout(()=>{ const due=(S.reminders||[]).filter(r=>!r.done&&r.at<=Date.now()); if(due.length) toast(due.length===1?'Time to write: '+due[0].title:due.length+' writing reminders are due. See Home.'); },900);
 </script>
 
