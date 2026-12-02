@@ -808,6 +808,10 @@ a.wikilink::before{content:"↗ ";font-size:.75em;opacity:.7}
 .sheet:has([data-act="theme"]) .btn-primary:hover{background:var(--accent-2,#333)!important;border-color:var(--accent-2,#333)!important}
 /* Wikipedia autofill in the book sheet */
 .wiki-fill{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--muted);font-weight:400}
+.logged-l{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--muted)}
+.logged-l b{font-weight:500;color:var(--ink);font-size:15px;padding:9px 0 0}
+.logged-l small{font-weight:400;color:var(--faint);font-size:12px}
+.wiki-fill .wf-cover.sq{aspect-ratio:1}
 .wiki-fill .wf-cover{width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:3px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .wiki-fill .wf-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .wiki-fill .wf-t b{color:var(--ink);font-weight:600}
@@ -1446,7 +1450,7 @@ V.medium=id=>{
       <div class="book-info">
         <div class="title-row"><div><h1>${esc(m.title)}</h1><div class="by">${esc(m.creator)}</div></div>
           <button class="icon-btn" data-act="medium-menu" aria-label="More">${ic('more')}</button><div id="book-menu"></div></div>
-        <dl class="facts"><dt>Type</dt><dd>${t.l}</dd>${m.type==='movie'&&m.year?`<dt>Released</dt><dd>${esc(m.year)}</dd>`:''}<dt>Length</dt><dd>${m.secs?fmtDur(m.secs):'<span class="muted">Not set</span>'}</dd><dt>${m.type==='movie'?'Director':'Creator'}</dt><dd>${esc(m.creator)||'<span class="muted">Not set</span>'}</dd><dt>Logged</dt><dd>${fmtDate(m.added)}${m.status==='done'&&m.finishedAt?` <span class="muted">· finished ${fmtDate(m.finishedAt)}</span>`:''}</dd></dl>
+        <dl class="facts"><dt>Type</dt><dd>${t.l}</dd>${(m.genres||[]).length?`<dt>Genre</dt><dd class="chips">${m.genres.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</dd>`:''}<dt>${m.type==='movie'||m.type==='album'?'Released':'Published'}</dt><dd>${esc(m.published||m.year||'')||'<span class="muted">Not set</span>'}${m.publisher?` <span class="muted">· ${esc(m.publisher)}</span>`:''}</dd><dt>Length</dt><dd>${m.secs?fmtDur(m.secs):'<span class="muted">Not set</span>'}</dd><dt>${{movie:'Director',album:'Artist',podcast:'Host',article:'Author'}[m.type]||'Creator'}</dt><dd>${esc(m.creator)||'<span class="muted">Not set</span>'}</dd><dt>Logged</dt><dd>${fmtDate(m.added)}${m.status==='done'&&m.finishedAt?` <span class="muted">· finished ${fmtDate(m.finishedAt)}</span>`:''}</dd></dl>
         ${linksFor(m,false)}
         <div><div class="field-l">Status</div><div class="seg">
           ${[['want','Want to '+t.verb],['progress',t.ing],['done','done!']].map(([v,l])=>`<button class="${m.status===v?'on':''}" data-act="m-status" data-val="${v}">${l}${v==='done'?ic('tick'):''}</button>`).join('')}</div></div>
@@ -1956,45 +1960,79 @@ function mountWikiFill(s,b){
     if(a.dataset.wf==='retry'){ look(true); return; }
     if(a.dataset.wf==='undo'){ Object.keys(filled).forEach(k=>{ const el=$(ids[k],s); el.value=b?(Array.isArray(b[k])?b[k].join(', '):(b[k]??'')):''; el.classList.remove('wf-filled'); delete filled[k]; }); found=null; show(`<span>Cleared. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">search again</button>.</span>`); } };
   const btn=$('#bk-wiki-go',s); if(btn){ btn.hidden=false; btn.onclick=()=>look(true); }
-  if(!b){ const kick=()=>{ clearTimeout(t); t=setTimeout(()=>look(false),900); }; $('#bk-title',s).addEventListener('input',kick); $('#bk-author',s).addEventListener('input',kick); }
+  if(!b){ const ready=()=>$('#bk-title',s).value.trim().length>1&&$('#bk-author',s).value.trim().length>1;
+    const kick=()=>{ clearTimeout(t); if(ready()) t=setTimeout(()=>look(false),800); }; $('#bk-title',s).addEventListener('input',kick); $('#bk-author',s).addEventListener('input',kick);
+    $('#bk-title',s).addEventListener('change',()=>{ if(!$('#bk-author',s).value.trim()) look(false); }); }
   return ()=>found; }
 
 /* ---------- movies: Wikipedia autofill and Letterboxd import ---------- */
-function filmYear(raw){ const m=String(raw||'').match(/\{\{\s*(?:film date|start date|release date)[^|]*\|\s*(\d{4})/i)||String(raw||'').match(/\b(18|19|20)\d{2}\b/); return m?(m[1].length===4?m[1]:m[0]):''; }
-async function wikiFilm(title,year){
-  const p=await wikiPick(title+(year?' '+year:''),'','film'); if(!p) return null;
+/* ---------- autofill media (albums, podcasts, movies, articles) from Wikipedia and Wikidata ---------- */
+const MEDIA_Q={album:'album',podcast:'podcast',movie:'film',article:'essay'};
+const MEDIA_RE={album:/\((?:[^)]*\s)?album\)/i,podcast:/\(podcast\)/i,movie:/\((?:\d{4} )?film\)/i,article:/\((?:essay|article)\)/i};
+const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function lenToSecs(v){ v=cleanWiki(v); const hms=v.match(/(\d+):(\d\d)(?::(\d\d))?/); if(hms) return hms[3]?(+hms[1]*3600+ +hms[2]*60+ +hms[3]):(+hms[1]*60+ +hms[2]);
+  const mins=v.match(/(\d+)\s*min/i); return mins?+mins[1]*60:0; }
+function fmtWikiDate(raw){ const t=String(raw||''); const m=t.match(/\{\{\s*(?:film date|start date|release date|start date and age|date)[^|]*\|\s*(\d{4})(?:\s*\|\s*(\d{1,2}))?(?:\s*\|\s*(\d{1,2}))?/i);
+  if(m){ const [,y,mo,d]=m; return mo?new Date(+y,+mo-1,+(d||1)).toLocaleDateString('en-US',d?{year:'numeric',month:'long',day:'numeric'}:{year:'numeric',month:'long'}):y; }
+  return cleanWiki(t).split(/\s*,\s*(?=[A-Z][a-z]+ \d)|\s*\(/)[0].slice(0,60); }
+async function wdFacts(qid){ if(!qid) return {};
+  const j=await wjson(`${WD_API}?action=wbgetentities&format=json&origin=*&ids=${qid}&props=claims`); const c=(j.entities[qid]||{}).claims||{};
+  const v=k=>(c[k]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value).filter(Boolean); const out={};
+  const d=v('P2047')[0]; if(d){ const n=parseFloat(d.amount); out.secs=/Q11574$/.test(d.unit)?Math.round(n):/Q25235$/.test(d.unit)?Math.round(n*3600):Math.round(n*60); }
+  const t=v('P577').map(x=>x.time).sort()[0]; if(t){ const m=t.match(/^\+?(\d{4})-(\d\d)-(\d\d)/); if(m) out.published=+m[2]?new Date(+m[1],+m[2]-1,+m[3]||1).toLocaleDateString('en-US',+m[3]?{year:'numeric',month:'long',day:'numeric'}:{year:'numeric',month:'long'}):m[1]; }
+  const ids={genres:v('P136').map(x=>x.id).slice(0,5),creator:[...v('P57'),...v('P175'),...v('P50'),...v('P371')].map(x=>x.id).slice(0,2),publisher:[...v('P264'),...v('P123'),...v('P449')].map(x=>x.id).slice(0,1)};
+  const all=[...new Set(Object.values(ids).flat())];
+  if(all.length){ const l=await wjson(`${WD_API}?action=wbgetentities&format=json&origin=*&ids=${all.join('|')}&props=labels&languages=en`); const lab=id=>(((l.entities||{})[id]||{}).labels||{}).en; const L=id=>{ const x=lab(id); return x&&(x.value||x); };
+    const g=ids.genres.map(L).filter(Boolean).map(cap1); if(g.length) out.genres=g;
+    const cr=ids.creator.map(L).filter(Boolean); if(cr.length) out.creator=cr.join(', ');
+    const pb=ids.publisher.map(L).filter(Boolean); if(pb.length) out.publisher=pb[0]; }
+  return out; }
+async function wikiMedia(type,title,creator){
+  const p=await wikiPick(title,creator,MEDIA_Q[type]||''); if(!p) return null;
+  if(type==='article'&&!MEDIA_RE.article.test(p.title)&&normT(p.title)!==normT(title)) return null;
   const qid=p.pageprops&&p.pageprops.wikibase_item;
   const [wt,sum,wd]=await Promise.all([
     wjson(`${WIKI_API}?action=parse&format=json&origin=*&page=${enc(p.title)}&prop=wikitext&section=0&redirects=1`).then(r=>r.parse&&r.parse.wikitext&&r.parse.wikitext['*']||'').catch(()=>''),
     wjson(`https://en.wikipedia.org/api/rest_v1/page/summary/${enc(p.title.replace(/ /g,'_'))}`).catch(()=>({})),
-    (async()=>{ if(!qid) return {}; const j=await wjson(`${WD_API}?action=wbgetentities&format=json&origin=*&ids=${qid}&props=claims`); const c=(j.entities[qid]||{}).claims||{};
-      const v=k=>(c[k]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value).filter(Boolean); const out={};
-      const d=v('P2047')[0]; if(d) out.mins=Math.round(parseFloat(d.amount)); const t=v('P577').map(x=>x.time).sort()[0]; if(t) out.year=t.slice(1,5);
-      const dir=v('P57').map(x=>x.id).slice(0,3); if(dir.length){ const l=await wjson(`${WD_API}?action=wbgetentities&format=json&origin=*&ids=${dir.join('|')}&props=labels&languages=en`); out.director=dir.map(id=>((l.entities[id]||{}).labels||{}).en).filter(Boolean).map(x=>x.value||x).join(', '); }
-      return out; })().catch(()=>({}))]);
-  const wt0=String(wt), ib=infoboxOf(wt0.replace(/\{\{\s*Infobox\s+film/i,'{{Infobox book'))||{}, f={};
-  const dir=cleanWiki(ib.director||ib.directors); f.director=dir||wd.director||'';
-  const rt=parseInt(cleanWiki(ib.runtime)); f.mins=rt||wd.mins||0;
-  f.year=filmYear(ib.released||ib.release_date)||wd.year||'';
+    wdFacts(qid).catch(()=>({}))]);
+  const ib=infoboxOf(String(wt).replace(/\{\{\s*Infobox\s+(?:album|film|podcast|television|radio show|magazine|newspaper|website|single|song)/i,'{{Infobox book'))||{};
+  const f={};
+  const g=cleanWiki(ib.genre||ib.genres); if(g) f.genres=g.split(/\s*,\s*|\s+and\s+/).map(x=>x.trim()).filter(Boolean).map(cap1).slice(0,6);
+  const date=ib.released||ib.release_date||ib.first_episode||ib.began||ib.first_aired||ib.published||ib.pub_date||ib.launched||ib.date;
+  if(date) f.published=fmtWikiDate(date);
+  const len=ib.length||ib.runtime||ib.duration; if(len) f.secs=lenToSecs(len);
+  const cr=cleanWiki(type==='movie'?(ib.director||ib.directors):type==='album'?ib.artist:(ib.host||ib.hosts||ib.presenter||ib.presented_by||ib.creator||ib.author)); if(cr) f.creator=cr.split(/\s*,\s*/).slice(0,2).join(', ');
+  const pb=cleanWiki(ib.label||ib.publisher||ib.company||ib.network||ib.distributor||ib.studio||ib.production_company); if(pb) f.publisher=pb.split(/\s*,\s*/)[0];
+  ['genres','published','secs','creator','publisher'].forEach(k=>{ if(!f[k]&&wd[k]) f[k]=wd[k]; });
+  const y=String(f.published||'').match(/\b(18|19|20)\d{2}\b/); if(y) f.year=y[0];
   const img=(sum.originalimage&&sum.originalimage.source)||(sum.thumbnail&&sum.thumbnail.source)||'';
   return Object.assign(f,{wikiTitle:p.title,wiki:p.fullurl||('https://en.wikipedia.org/wiki/'+enc(p.title.replace(/ /g,'_'))),cover:img}); }
-function mountFilmFill(s,m){
+function mountMediaFill(s,m){
   const box=$('#md-wiki',s); if(!box||!canWiki()) return ()=>null;
-  let found=null, seq=0, t=0; const isMovie=()=>{ const on=$('#md-type .on',s); return on&&on.dataset.t==='movie'; };
-  async function look(){
-    if(!isMovie()){ box.hidden=true; return; }
-    const title=$('#md-title',s).value.trim(), year=$('#md-year',s).value.trim(); if(title.length<2) return;
-    const my=++seq; box.hidden=false; box.innerHTML=`<span class="wf-busy">Looking up “${esc(title)}” on Wikipedia…</span>`;
-    let r=null; try{ r=await wikiFilm(title,year); }catch(e){ r=undefined; }
+  let found=null, seq=0, t=0; const filled=new Set();
+  const type=()=>{ const on=$('#md-type .on',s); return on?on.dataset.t:'article'; };
+  const set=(sel,v,force)=>{ const el=$(sel,s); if(!el||v==null||v==='') return; if(!force&&el.value.trim()&&!filled.has(sel)) return; el.value=v; el.classList.add('wf-filled'); filled.add(sel); };
+  async function look(force){
+    const title=$('#md-title',s).value.trim(), creator=$('#md-creator',s).value.trim(); if(title.length<2) return;
+    const tp=type(), my=++seq; box.hidden=false; box.innerHTML=`<span class="wf-busy">Looking up “${esc(title)}” on Wikipedia…</span>`;
+    let r=null; try{ r=await wikiMedia(tp,title,creator); }catch(e){ r=undefined; }
     if(my!==seq||!s.isConnected) return;
-    if(r===undefined){ box.innerHTML='<span>Wikipedia didn’t answer. Fill the details in by hand.</span>'; return; }
-    if(!r){ found=null; box.innerHTML=`<span>No Wikipedia article found for “${esc(title)}”. Fill the details in by hand.</span>`; return; }
-    found=r; const set=(sel,v)=>{ const el=$(sel,s); if(v&&!el.value.trim()){ el.value=v; el.classList.add('wf-filled'); } };
-    set('#md-creator',r.director); set('#md-year',r.year); if(r.mins){ set('#md-min',String(r.mins)); }
-    box.innerHTML=`${r.cover?`<img class="wf-cover" src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">`:''}<span class="wf-t"><b>Filled from Wikipedia${r.cover?', with the poster':''}</b><small>Matched <a href="${esc(r.wiki)}" target="_blank" rel="noopener">${esc(r.wikiTitle)}</a>. Check it before saving.</small></span><span class="wf-acts"><button type="button" class="wf-b" data-wf="undo">Not this film</button></span>`; }
-  box.onclick=e=>{ if(!e.target.closest('[data-wf="undo"]')) return; found=null; s.querySelectorAll('.wf-filled').forEach(el=>{ el.value=''; el.classList.remove('wf-filled'); }); box.innerHTML='<span>Cleared. Fill the details in by hand.</span>'; };
-  const kick=()=>{ clearTimeout(t); t=setTimeout(look,900); };
-  if(!m){ $('#md-title',s).addEventListener('input',kick); $('#md-year',s).addEventListener('input',kick); $('#md-type',s).addEventListener('click',()=>setTimeout(kick,0)); }
+    if(r===undefined){ box.innerHTML='<span>Wikipedia didn’t answer. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">try again</button>.</span>'; return; }
+    if(!r){ found=null; box.innerHTML=`<span>No Wikipedia article found for “${esc(title)}”.${tp==='article'?' Most articles aren’t on Wikipedia, so fill these in by hand.':' Fill the details in by hand.'}</span>`; return; }
+    found=r; let n=0; const c0=filled.size;
+    set('#md-genres',(r.genres||[]).join(', '),force); set('#md-pub',r.published,force); set('#md-publisher',r.publisher,force);
+    if(r.secs){ set('#md-min',String(Math.floor(r.secs/60)),force); set('#md-sec',String(r.secs%60),force); }
+    if(!creator&&r.creator) set('#md-creator',r.creator,true);
+    n=s.querySelectorAll('.wf-filled').length;
+    box.innerHTML=`${r.cover?`<img class="wf-cover${tp==='album'||tp==='podcast'?' sq':''}" src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">`:''}<span class="wf-t"><b>Filled ${n} detail${n===1?'':'s'}${r.cover?' and the cover':''} from Wikipedia</b><small>Matched <a href="${esc(r.wiki)}" target="_blank" rel="noopener">${esc(r.wikiTitle)}</a>. Check them before saving.</small></span><span class="wf-acts"><button type="button" class="wf-b" data-wf="undo">Not this one</button></span>`; }
+  box.onclick=e=>{ const a=e.target.closest('[data-wf]'); if(!a) return; if(a.dataset.wf==='retry'){ look(true); return; }
+    found=null; filled.forEach(sel=>{ const el=$(sel,s); el.value=''; el.classList.remove('wf-filled'); }); filled.clear(); box.innerHTML='<span>Cleared. Fill the details in by hand, or <button type="button" class="wf-b" data-wf="retry">search again</button>.</span>'; };
+  const ready=()=>$('#md-title',s).value.trim().length>1&&$('#md-creator',s).value.trim().length>1;
+  const kick=()=>{ clearTimeout(t); if(ready()) t=setTimeout(()=>look(false),800); };
+  const go=$('#md-wiki-go',s); if(go){ go.hidden=false; go.onclick=()=>look(true); }
+  if(!m){ $('#md-title',s).addEventListener('input',kick); $('#md-creator',s).addEventListener('input',kick);
+    $('#md-title',s).addEventListener('change',()=>{ if(!$('#md-creator',s).value.trim()) look(false); });
+    $('#md-type',s).addEventListener('click',()=>setTimeout(()=>{ if($('#md-title',s).value.trim().length>1) look(false); },0)); }
   return ()=>found; }
 // Letterboxd: films link out to Letterboxd, and a Letterboxd data export (CSV) can be imported
 const lbSearch=m=>`https://letterboxd.com/search/films/${enc(m.title+(m.year?' '+m.year:''))}/`;
@@ -2011,7 +2049,7 @@ async function importLetterboxd(files){
     rows.forEach(r=>{ const title=r.Name||r.Title; if(!title) return; const year=r.Year||'', uri=r['Letterboxd URI']||'';
       const when=Date.parse(r['Watched Date']||r.Date||'')||Date.now(), rating=parseFloat(r.Rating);
       let m=S.media.find(x=>x.type==='movie'&&((uri&&x.lb===uri)||(x.title.toLowerCase()===title.toLowerCase()&&String(x.year||'')===year)));
-      if(!m){ m={id:uid('md'),type:'movie',title,creator:'',year,lb:uri,secs:0,status:want?'want':'done',added:when,cover:PALETTE[S.media.length%PALETTE.length],reaction:null}; if(!want) m.finishedAt=when; S.media.push(m); added++; }
+      if(!m){ m={id:uid('md'),type:'movie',title,creator:'',year,published:year,lb:uri,secs:0,status:want?'want':'done',added:Date.now(),cover:PALETTE[S.media.length%PALETTE.length],reaction:null}; if(!want) m.finishedAt=when; S.media.push(m); added++; }
       else { updated++; if(uri&&!m.lb) m.lb=uri; if(!want&&m.status!=='done'){ m.status='done'; m.finishedAt=when; } }
       if(!isNaN(rating)) m.reaction=rating>=4?'happy':rating<=2?'sad':m.reaction; }); }
   persist(); return {added,updated,skipped}; }
@@ -2608,7 +2646,7 @@ function bookSheet(b){
       <div class="sheet-2col"><label>Pages<input class="inp" id="bk-pages" inputmode="numeric" placeholder="e.g. 880" value="${v('pages')}"></label>
       <label>Published<input class="inp" id="bk-published" placeholder="e.g. 1871" value="${v('published')}"></label></div>
       <label>Publisher<input class="inp" id="bk-publisher" placeholder="e.g. Blackwood" value="${v('publisher')}"></label>
-      ${b?`<div class="sheet-2col"><label>Logged on<input class="inp" type="date" id="dt-added" value="${toISO(b.added)}"></label>${b.status==='done'?`<label>Finished on<input class="inp" type="date" id="dt-fin" value="${toISO(b.finishedAt)}"></label>`:'<span></span>'}</div>`:''}
+      ${b?`<div class="sheet-2col"><p class="logged-l">Logged<b>${fmtDate(b.added)}</b><small>The day it was added</small></p>${b.status==='done'?`<label>Finished on<input class="inp" type="date" id="dt-fin" value="${toISO(b.finishedAt)}"></label>`:'<span></span>'}</div>`:''}
       <label>Themes<textarea class="inp" id="bk-themes" placeholder="One theme per line">${v('themes')}</textarea></label>
       <label class="wl-check"><input type="checkbox" id="bk-later"> Write about a theme later, and add it to my calendar</label>
       <div class="sheet-row"><button type="button" class="btn btn-quiet" data-act="close-sheet">Cancel</button><button class="btn btn-primary" type="submit">${b?'Save details':ic('add')+'Add to shelf'}</button></div>
@@ -2620,35 +2658,45 @@ function bookSheet(b){
           themes:$('#bk-themes',s).value.split('\n').map(x=>x.trim()).filter(Boolean)};
         const later=$('#bk-later',s).checked, w=wikiFound();
         if(w){ f.wiki=w.wiki; if(w.cover&&!(b&&String(b.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
-        if(b){ if(w&&b.wikiNote) delete b.wikiNote; Object.assign(b,f); const da=$('#dt-added',s), df=$('#dt-fin',s); if(da&&da.value) b.added=fromISO(da.value); if(df&&df.value) b.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); if(later) reminderSheet(b,(b.themes||[])[0]); return; }
+        if(b){ if(w&&b.wikiNote) delete b.wikiNote; Object.assign(b,f); const df=$('#dt-fin',s); if(df&&df.value) b.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); if(later) reminderSheet(b,(b.themes||[])[0]); return; }
         const nb=Object.assign({id:uid('b'),added:Date.now(),status:'reading',progress:0,cover:PALETTE[S.books.length%PALETTE.length],reaction:null},f);
         S.books.push(nb); persist(); closeSheet(); go('book',nb.id); toast('Added to your shelf'); if(later) reminderSheet(nb,(nb.themes||[])[0]); }; });
 }
 
 function mediaSheet(m){
-  const mins=m?Math.floor(m.secs/60):'', secs=m?m.secs%60:'';
+  const mins=m&&m.secs?Math.floor(m.secs/60):'', secs=m&&m.secs?m.secs%60:'', tp=m?m.type:'article';
+  const CL={movie:['Director','e.g. Wim Wenders'],album:['Artist','e.g. Charli XCX'],podcast:['Host or show','e.g. MIT Technology Review'],article:['Author or publication','e.g. Lauren Hall']};
+  const PL={movie:'Studio',album:'Label',podcast:'Network',article:'Publication'};
+  const v=k=>esc(m?(Array.isArray(m[k])?m[k].join(', '):(m[k]??'')):'');
   sheet(`<h2>${m?'Edit details':'Add media'}</h2>
     <form id="md-form" style="display:flex;flex-direction:column;gap:12px">
       <div class="field-l" style="margin:0">Type</div>
-      <div class="seg" id="md-type">${Object.entries(MT).sort((a,b)=>a[1].l.localeCompare(b[1].l)).map(([k,v])=>`<button type="button" data-t="${k}" class="${(m?m.type:'article')===k?'on':''}">${v.l}</button>`).join('')}</div>
-      <label>Title<input class="inp" id="md-title" required value="${esc(m?m.title:'')}" placeholder="e.g. Desire Is Dead"></label>
-      <label><span id="md-creator-l">${m&&m.type==='movie'?'Director':'Creator'}</span><input class="inp" id="md-creator" value="${esc(m?m.creator:'')}" placeholder="${m&&m.type==='movie'?'e.g. Wim Wenders':'Artist, writer or show'}"></label>
-      <div class="sheet-2col movie-only" ${m&&m.type==='movie'?'':'hidden'}><label>Year<input class="inp" id="md-year" inputmode="numeric" maxlength="4" value="${esc(m&&m.year||'')}" placeholder="e.g. 2023"></label>
-        <label>Letterboxd link<input class="inp" id="md-lb" value="${esc(m&&m.lb||'')}" placeholder="Optional"></label></div>
+      <div class="seg" id="md-type">${Object.entries(MT).sort((a,b)=>a[1].l.localeCompare(b[1].l)).map(([k,x])=>`<button type="button" data-t="${k}" class="${tp===k?'on':''}">${x.l}</button>`).join('')}</div>
+      <label>Title<input class="inp" id="md-title" required value="${v('title')}" placeholder="e.g. Desire Is Dead"></label>
+      <label><span id="md-creator-l">${CL[tp][0]}</span><input class="inp" id="md-creator" value="${v('creator')}" placeholder="${CL[tp][1]}"></label>
       <div class="wiki-fill" id="md-wiki" role="status" aria-live="polite" hidden></div>
-      ${m?`<div class="sheet-2col"><label>Logged on<input class="inp" type="date" id="dt-added" value="${toISO(m.added)}"></label>${m.status==='done'?`<label>Finished on<input class="inp" type="date" id="dt-fin" value="${toISO(m.finishedAt)}"></label>`:'<span></span>'}</div>`:''}
+      ${m?`<button type="button" class="btn btn-ghost" id="md-wiki-go" hidden>Fill in from Wikipedia</button>`:''}
+      <label>Genre<input class="inp" id="md-genres" value="${v('genres')}" placeholder="Separate with commas"></label>
+      <div class="sheet-2col"><label><span id="md-pub-l">${tp==='movie'||tp==='album'?'Released':'Published'}</span><input class="inp" id="md-pub" value="${v('published')}" placeholder="e.g. June 7, 2024"></label>
+        <label><span id="md-publisher-l">${PL[tp]}</span><input class="inp" id="md-publisher" value="${v('publisher')}" placeholder="Optional"></label></div>
       <div class="sheet-2col"><label>Minutes<input class="inp" id="md-min" inputmode="numeric" value="${mins}" placeholder="15"></label><label>Seconds<input class="inp" id="md-sec" inputmode="numeric" value="${secs}" placeholder="45"></label></div>
+      <label class="movie-only" ${tp==='movie'?'':'hidden'}>Letterboxd link<input class="inp" id="md-lb" value="${v('lb')}" placeholder="Optional"></label>
+      ${m?`<div class="sheet-2col"><p class="logged-l">Logged<b>${fmtDate(m.added)}</b><small>The day it was added</small></p>${m.status==='done'?`<label>Finished on<input class="inp" type="date" id="dt-fin" value="${toISO(m.finishedAt)}"></label>`:'<span></span>'}</div>`:''}
       <div class="sheet-row"><button type="button" class="btn btn-quiet" data-act="close-sheet">Cancel</button><button class="btn btn-primary" type="submit">${m?'Save details':ic('add')+'Add media'}</button></div>
     </form>`, s=>{ if(!m) $('#md-title',s).focus();
       $('#md-type',s).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; $('#md-type',s).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-        const mv=b.dataset.t==='movie'; $('.movie-only',s).hidden=!mv; $('#md-creator-l',s).textContent=mv?'Director':'Creator'; $('#md-creator',s).placeholder=mv?'e.g. Wim Wenders':'Artist, writer or show'; if(!mv) $('#md-wiki',s).hidden=true; };
-      const filmFound=mountFilmFill(s,m);
+        const t=b.dataset.t; $('.movie-only',s).hidden=t!=='movie'; $('#md-creator-l',s).textContent=CL[t][0]; $('#md-creator',s).placeholder=CL[t][1];
+        $('#md-pub-l',s).textContent=t==='movie'||t==='album'?'Released':'Published'; $('#md-publisher-l',s).textContent=PL[t]; };
+      const wikiFound=mountMediaFill(s,m);
       $('#md-form',s).onsubmit=e=>{ e.preventDefault(); const t=$('#md-title',s).value.trim(); if(!t) return;
-        const f={title:t,creator:$('#md-creator',s).value.trim()||'Unknown creator',type:$('#md-type .on',s).dataset.t,
+        const f={title:t,creator:$('#md-creator',s).value.trim(),type:$('#md-type .on',s).dataset.t,
+          genres:$('#md-genres',s).value.split(',').map(x=>x.trim()).filter(Boolean),
+          published:$('#md-pub',s).value.trim(), publisher:$('#md-publisher',s).value.trim(),
           secs:(parseInt($('#md-min',s).value)||0)*60+clamp(parseInt($('#md-sec',s).value)||0,0,59)};
-        if(f.type==='movie'){ f.year=$('#md-year',s).value.trim(); const lb=$('#md-lb',s).value.trim(); f.lb=lb?(/^https?:/.test(lb)?lb:'https://'+lb):''; if(!$('#md-creator',s).value.trim()) f.creator='';
-          const w=filmFound(); if(w){ f.wiki=w.wiki; if(w.cover&&!(m&&String(m.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } } }
-        if(m){ Object.assign(m,f); const da=$('#dt-added',s), df=$('#dt-fin',s); if(da&&da.value) m.added=fromISO(da.value); if(df&&df.value) m.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); return; }
+        const y=f.published.match(/\b(18|19|20)\d{2}\b/); f.year=y?y[0]:(m&&m.year)||'';
+        if(f.type==='movie'){ const lb=$('#md-lb',s).value.trim(); f.lb=lb?(/^https?:/.test(lb)?lb:'https://'+lb):''; }
+        const w=wikiFound(); if(w){ f.wiki=w.wiki; if(m&&m.wikiNote) delete m.wikiNote; if(w.cover&&!(m&&String(m.coverImg||'').startsWith('data:'))){ f.coverImg=w.cover; f.coverTried=1; } }
+        if(m){ Object.assign(m,f); const df=$('#dt-fin',s); if(df&&df.value) m.finishedAt=fromISO(df.value); persist(); closeSheet(); render(); toast('Details saved'); return; }
         const nm=Object.assign({id:uid('md'),status:'want',added:Date.now(),cover:PALETTE[S.media.length%PALETTE.length],reaction:null},f);
         S.media.push(nm); persist(); closeSheet(); go('medium',nm.id); toast('Added to media'); }; });
 }
