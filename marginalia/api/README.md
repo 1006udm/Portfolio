@@ -1,6 +1,6 @@
 # Marginalia profiles API
 
-`worker.js` is the Cloudflare Worker behind Marginalia's optional profiles: unique usernames, an optional email, and a password, so a library can be opened in any browser. It runs on Cloudflare's free plan with a D1 database called `marginalia` (tables: `users`, `sessions`, `libraries`).
+`worker.js` is the Cloudflare Worker behind Marginalia's optional profiles. They're anonymous: a unique username and a password, nothing else (no email, name or IP address is stored), so a library can be opened in any browser. It runs on Cloudflare's free plan with a D1 database called `marginalia` (tables: `users`, `sessions`, `libraries`).
 
 - Passwords are stretched in the browser (PBKDF2, 150,000 rounds) and again on the server with a random salt (PBKDF2, 10,000 rounds). The plain password never leaves the browser.
 - Sessions are random tokens; only their SHA-256 hash is stored. They last 90 days.

@@ -1,6 +1,7 @@
 // Marginalia accounts API: a Cloudflare Worker on the free plan, with a D1 database bound as DB.
-// Profiles have a unique username, an optional email and a password. Each profile keeps one
-// library (the app's saved state as JSON) so it can be opened in any browser.
+// Profiles are anonymous: a unique username and a password, nothing else. Each profile keeps
+// one library (the app's saved state as JSON) so it can be opened in any browser. No email,
+// name or IP address is stored.
 const ORIGINS = ['https://1006udm.github.io', 'http://localhost:8765'];
 const SESSION_DAYS = 90;
 const MAX_LIBRARY = 1_800_000;   // characters; D1 rows top out at 2 MB
@@ -57,15 +58,13 @@ export default {
       if (req.method === 'POST' && path === '/signup') {
         const b = await readJSON(req);
         const u = String(b.username || '').trim().toLowerCase();
-        const email = String(b.email || '').trim().slice(0, 200);
         const pw = String(b.pw || '');
         if (!USER_RE.test(u) || RESERVED.has(u)) return json({ error: 'username_invalid' }, 400);
-        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'email_invalid' }, 400);
         if (pw.length < 40) return json({ error: 'pw_invalid' }, 400);
         const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
         try {
-          await env.DB.prepare('INSERT INTO users(username, email, salt, hash, created) VALUES (?, ?, ?, ?, ?)')
-            .bind(u, email || null, salt, await stretch(pw, salt), Date.now()).run();
+          await env.DB.prepare('INSERT INTO users(username, salt, hash, created) VALUES (?, ?, ?, ?)')
+            .bind(u, salt, await stretch(pw, salt), Date.now()).run();
         } catch (e) {
           if (/UNIQUE|constraint/i.test(String(e && e.message))) return json({ error: 'username_taken' }, 409);
           throw e;
@@ -94,7 +93,7 @@ export default {
       if (!me) return json({ error: 'signed_out' }, 401);
 
       if (req.method === 'GET' && path === '/me') {
-        const row = await env.DB.prepare('SELECT username, email, created FROM users WHERE username = ?').bind(me).first();
+        const row = await env.DB.prepare('SELECT username, created FROM users WHERE username = ?').bind(me).first();
         return json(row || { error: 'signed_out' }, row ? 200 : 401);
       }
       if (req.method === 'GET' && path === '/library') {

@@ -452,6 +452,11 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
 .buy-links .btn{font-size:13px;text-decoration:none;white-space:normal;text-align:left}
 .sub-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
 .sub-card.linked{border-color:var(--accent-2)}
+.links-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;align-items:stretch}
+.links-grid .sub-card{align-content:space-between}
+.lb-dot{background:var(--accent)}
+.lb-imp{cursor:pointer}
+.lb-help{flex-basis:100%;margin:0;color:var(--faint);font-size:12px}
 .sub-l{display:flex;align-items:center;gap:12px;min-width:0}
 .sub-l b{font-family:var(--read);font-weight:500;font-size:22px;display:block}
 .sub-l small{color:var(--muted);font-size:13px}
@@ -459,6 +464,8 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
 .sub-acts{display:flex;gap:6px;flex-wrap:wrap}
 .sub-acts .btn,.art-bar .btn{text-decoration:none}
 .sub-form{flex:1;display:flex;flex-direction:column;gap:8px}
+.sub-form label{display:flex;flex-direction:column;gap:3px}
+.sub-form label small{color:var(--muted);font-size:13px}
 .sub-form label b{font-family:var(--read);font-size:20px;font-weight:500;color:var(--ink)}
 .art-new{display:flex;gap:6px;flex-wrap:wrap}
 .arts{display:flex;flex-direction:column;gap:10px}
@@ -961,7 +968,7 @@ function seed(){
   notes.push({id:'a1',bookId:null,mediaId:null,title:'What trees know about time',tags:['time','ecology'],updated:now-6*H,related:[{k:'b',id:'b1'},{k:'b',id:'b3'}],
     article:{status:'draft',subtitle:'Example draft built from your notes. Edit it or delete it.',publishedAt:null,substackAt:null},
     html:'<p>Two books on my shelf keep circling the same idea from opposite ends: a novel told on the timescale of trees, and a primer on how systems change slowly and then all at once.</p><p>In <a class="wikilink" data-note="n1" href="#">Trees as the main characters</a> I wrote that human lives are short episodes inside a much slower plot. <a class="wikilink" data-note="n3" href="#">Stocks and flows</a> gives that feeling a shape: a forest is a stock that took centuries to fill and can drain in a few years.</p><p>What would it mean to read, and to plan, on tree time?</p>'});
-  return {ver:7,books,notes,passages,maps,media,moments:[],hopes,comments,substack:{url:'https://partyatmarlenes.substack.com',name:'milieu',author:'Diya Maharjan'},zip:'',storeCache:{}};
+  return {ver:7,books,notes,passages,maps,media,moments:[],hopes,comments,substack:null,zip:'',storeCache:{}};
 }
 
 const KEY='marginalia.v1';
@@ -1523,7 +1530,7 @@ function render(){
   if(route.v==='map') mountMap(mapOf(route.id));
   if(route.v!=='note') pendingFind=null;
   if(route.v==='article'){ const n=note(route.id); if(n&&n.article) mountArticleBar(n); }
-  if(route.v==='discover'){ const sf=$('#sub-form'); if(sf) sf.onsubmit=e=>{ e.preventDefault(); let u=$('#sub-url').value.trim(); if(!/^https?:\/\//.test(u)) u='https://'+u; try{ new URL(u); }catch(_){ toast('That doesn\u2019t look like a web address'); return; } S.substack={url:u.replace(/\/+$/,''),name:u.includes('partyatmarlenes')?'milieu':'',author:u.includes('partyatmarlenes')?'Diya Maharjan':''}; persist(); render(); toast('Substack linked'); }; mountNear(); }
+  if(route.v==='discover'){ const sf=$('#sub-form'); if(sf) sf.onsubmit=e=>{ e.preventDefault(); let u=$('#sub-url').value.trim(); if(!/^https?:\/\//.test(u)) u='https://'+u; try{ new URL(u); }catch(_){ toast('That doesn\u2019t look like a web address'); return; } S.substack={url:u.replace(/\/+$/,''),name:u.includes('partyatmarlenes')?'milieu':'',author:u.includes('partyatmarlenes')?'Diya Maharjan':''}; persist(); render(); toast('Substack linked'); }; mountLb(); mountNear(); }
   if(route.v==='search'){ renderDiscover(); const q=$('#q'); q.oninput=()=>{ discQ=q.value; renderDiscover(); }; if(matchMedia('(min-width:900px)').matches) q.focus(); }
   if(route.v==='book'){ mountBook(book(route.id)); mountBuy(); }
   if(route.v==='home') mountHome();
@@ -2123,11 +2130,11 @@ const ACC_ERR={username_taken:'That username is taken. Try another one.',usernam
 function accountSheet(mode){
   const up=mode==='signup';
   sheet(`<h2>${up?'Create a profile':'Sign in'}</h2>
-    <p class="acct-intro">${up?'A profile saves your library online, so you can open it in any browser. It’s optional: Marginalia works the same without one.':'Sign in to open your library from another browser.'}</p>
+    <p class="acct-intro">${up?'A profile saves your library online, so you can open it in any browser. All it takes is a username and a password: no email, no name, nothing that identifies you. It’s optional, and Marginalia works the same without one.':'Sign in to open your library from another browser.'}</p>
     <form id="acct-form" style="display:flex;flex-direction:column;gap:12px" novalidate>
       <label>Username<input class="inp" id="ac-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required placeholder="e.g. diyareads"><small id="ac-user-note" class="acct-note">${up?'3 to 24 letters, numbers, dots or underscores. It has to be unique.':''}</small></label>
-      ${up?`<label>Email <span class="acct-opt">optional</span><input class="inp" id="ac-email" type="email" autocomplete="email" placeholder="you@example.com"></label>`:''}
       <label>Password<input class="inp" id="ac-pw" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="8" required placeholder="${up?'At least 8 characters':''}"></label>
+      ${up?`<p class="acct-note acct-warn">Keep your password somewhere safe. With no email on file, a forgotten password can’t be reset.</p>`:''}
       <p class="acct-err" id="ac-err" role="alert" hidden></p>
       <div class="sheet-row"><button type="button" class="btn btn-quiet" data-act="${up?'acct-signin':'acct-signup'}">${up?'I have a profile':'Create a profile instead'}</button><button class="btn btn-primary" type="submit" id="ac-go">${up?'Create profile':'Sign in'}</button></div>
     </form>`, s=>{
@@ -2139,13 +2146,12 @@ function accountSheet(mode){
       t=setTimeout(async()=>{ const r=await api('/available?u='+enc(u)); if(user.value.trim().toLowerCase()!==u) return; if(!r.ok){ note.textContent='Couldn’t check right now.'; return; }
         note.textContent=r.j.available?'@'+u+' is available':'@'+u+' is taken'; note.classList.add(r.j.available?'good':'bad'); },450); };
     $('#acct-form',s).onsubmit=async e=>{ e.preventDefault(); err.hidden=true;
-      const u=user.value.trim().toLowerCase(), pw=$('#ac-pw',s).value, email=up?$('#ac-email',s).value.trim():'';
+      const u=user.value.trim().toLowerCase(), pw=$('#ac-pw',s).value;
       if(!/^[a-z0-9_.]{3,24}$/.test(u)) return fail(ACC_ERR.username_invalid);
       if(pw.length<8) return fail('Use a password with at least 8 characters.');
-      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(ACC_ERR.email_invalid);
       go.disabled=true; go.textContent=up?'Creating…':'Signing in…';
       const key=await pwKey(u,pw);
-      const r=await api(up?'/signup':'/login',{method:'POST',body:JSON.stringify({username:u,email,pw:key})});
+      const r=await api(up?'/signup':'/login',{method:'POST',body:JSON.stringify({username:u,pw:key})});
       if(!r.ok) return fail(r.status===0?'Can’t reach the server. Check your connection.':ACC_ERR[r.j.error]||ACC_ERR.server);
       acct={username:r.j.username,token:r.j.token,base:0}; saveAcct();
       if(up){ await pushLib(true); closeSheet(); renderSide(); toast('Profile created. Your library is saved to @'+acct.username); return; }
@@ -2179,8 +2185,21 @@ function deleteSheet(){
 function accountBlock(){ if(!accOn()) return '';
   return acct?`<div class="acct-block"><div class="field-l">Profile</div><p class="acct-me"><b>@${esc(acct.username)}</b><span id="acct-sync">${esc(syncLine()||'Saved online')}</span></p>
       <div class="acct-row"><button type="button" class="btn btn-ghost" data-act="acct-sync">Sync now</button><button type="button" class="btn btn-ghost" data-act="acct-out">Sign out</button><button type="button" class="btn btn-quiet acct-danger-t" data-act="acct-del">Delete profile</button></div></div>`
-    :`<div class="acct-block"><div class="field-l">Profile <span class="acct-opt">optional</span></div><p class="acct-me-s">Save your library online with just a username and password, and open it in any browser.</p>
+    :`<div class="acct-block"><div class="field-l">Profile <span class="acct-opt">optional</span></div><p class="acct-me-s">Save your library online with just a username and password, and open it in any browser. No email or name, so it stays anonymous.</p>
       <div class="acct-row"><button type="button" class="btn btn-ghost" data-act="acct-signup">Create a profile</button><button type="button" class="btn btn-ghost" data-act="acct-signin">Sign in</button></div></div>`; }
+
+/* Letterboxd, linked from Discover the same way as Substack */
+const lbName=v=>String(v||'').trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?letterboxd\.com\//i,'').replace(/^letterboxd\.com\//i,'').split(/[/?#]/)[0];
+function lbCard(){ const u=S.lbUser, films=S.media.filter(m=>m.type==='movie').length;
+  const imp=`<label class="btn btn-ghost lb-imp">${ic('film')}Import films<input type="file" id="lb-file" accept=".csv,text/csv" multiple hidden></label>`;
+  return `<section class="sub-card lb-card ${u?'linked':''}">${u?`<div class="sub-l"><span class="sub-dot lb-dot" aria-hidden="true"></span><div><b>@${esc(u)}</b><small>Linked Letterboxd · ${films} film${films===1?'':'s'} in Marginalia</small></div></div>
+      <div class="sub-acts"><a class="btn btn-primary" href="https://letterboxd.com/${enc(u)}/films/diary/" target="_blank" rel="noopener">Open diary</a>${imp}<button class="btn btn-quiet" data-act="lb-unlink">Unlink</button></div>
+      <p class="lb-help">To import, export your data on Letterboxd (Settings, then Data), unzip it, and choose watched.csv, diary.csv, ratings.csv or watchlist.csv.</p>`
+    :`<form id="lb-form" class="sub-form"><label for="lb-user"><b>Link your Letterboxd</b><small>Your username or profile address. Every movie gets a link to your diary, and you can import your films.</small></label><div class="zip-row"><input class="inp" id="lb-user" placeholder="letterboxd.com/yourname" autocapitalize="off" spellcheck="false"><button class="btn btn-primary" type="submit">Link Letterboxd</button></div></form>`}</section>`; }
+function mountLb(){
+  const f=$('#lb-form'); if(f) f.onsubmit=e=>{ e.preventDefault(); const u=lbName($('#lb-user').value); if(!/^[A-Za-z0-9_]{2,40}$/.test(u)){ toast('Enter your Letterboxd username, like yourname'); return; } S.lbUser=u; persist(); render(); toast('Letterboxd linked: @'+u); };
+  const fi=$('#lb-file'); if(fi) fi.onchange=async e=>{ const fs=[...e.target.files]; if(!fs.length) return; try{ const r=await importLetterboxd(fs); mediaFilter='movie'; go('media'); toast(`Imported ${r.added} film${r.added===1?'':'s'} from Letterboxd`+(r.updated?`, updated ${r.updated}`:'')); }catch(err){ toast('That file could not be read. Choose a CSV from your Letterboxd export.'); } };
+}
 
 /* ---------- Discover: write and publish articles, linked to Substack ---------- */
 const isArticle=n=>!!(n&&n.article);
@@ -2194,12 +2213,15 @@ V.discover=()=>{
   const list=artTab==='drafts'?drafts:pub;
   const sub=S.substack;
   return `<div class="page">
-  <header class="page-head"><h1>Discover</h1><p class="sub">Turn your notes into articles, publish them here, and send them to your Substack.</p></header>
+  <header class="page-head"><h1>Discover</h1><p class="sub">Turn your notes into articles, publish them here, and link your Substack and Letterboxd.</p></header>
+  <div class="links-grid">
   <section class="sub-card ${sub?'linked':''}">
     ${sub?`<div class="sub-l"><span class="sub-dot" aria-hidden="true"></span><div><b>${esc(sub.name||subHost())}</b><small>Linked Substack · ${esc(subHost())}${sub.author?' · by '+esc(sub.author):''}</small></div></div>
       <div class="sub-acts"><a class="btn btn-primary" href="${esc(subUrl())}/publish/post?type=newsletter" target="_blank" rel="noopener">${ic('add')}New Substack post</a><a class="btn btn-ghost" href="${esc(subUrl())}" target="_blank" rel="noopener">Open Substack</a><button class="btn btn-quiet" data-act="sub-unlink">Unlink</button></div>`
-    :`<form id="sub-form" class="sub-form"><label for="sub-url"><b>Link your Substack</b><small>Paste your publication's address to send articles there.</small></label><div class="zip-row"><input class="inp" id="sub-url" placeholder="https://yourname.substack.com" value="https://partyatmarlenes.substack.com"><button class="btn btn-primary" type="submit">Link Substack</button></div></form>`}
+    :`<form id="sub-form" class="sub-form"><label for="sub-url"><b>Link your Substack</b><small>Paste your publication's address to send articles there.</small></label><div class="zip-row"><input class="inp" id="sub-url" placeholder="https://yourname.substack.com" autocapitalize="off"><button class="btn btn-primary" type="submit">Link Substack</button></div></form>`}
   </section>
+  ${lbCard()}
+  </div>
   <section><div class="sec-h"><div class="seg">${[['drafts','Drafts · '+drafts.length],['published','Published · '+pub.length]].map(([v,l])=>`<button class="${artTab===v?'on':''}" data-act="art-tab" data-val="${v}">${l}</button>`).join('')}</div>
       <div class="art-new"><button class="btn btn-ghost" data-act="art-from-note">${ic('edit')}From a note</button><button class="btn btn-primary" data-act="art-new">${ic('add')}New article</button></div></div>
     <div class="arts"${ORD('articles:'+artTab)}>${applyOrder('articles:'+artTab,list,a=>a.id).map(a=>`<button class="art-card" data-go="${a.article.status==='published'?'article':'note'}:${a.id}" data-oid="${a.id}">
@@ -2859,6 +2881,7 @@ const ACT={
   'art-publish':()=>{ const n=note(route.id); if(!n.title.trim()){ toast('Give the article a title first'); $('#note-title').focus(); return; } n.article.status='published'; n.article.publishedAt=Date.now(); persist(); artTab='published'; go('article',n.id); toast('Published'); },
   'art-unpublish':()=>{ const n=note(route.id); n.article.status='draft'; persist(); render(); toast('Moved back to drafts'); },
   'sub-unlink':()=>{ S.substack=null; persist(); render(); toast('Substack unlinked'); },
+  'lb-unlink':()=>{ S.lbUser=''; persist(); render(); toast('Letterboxd unlinked'); },
   'near-radius':a=>{ S.nearMiles=+a.dataset.val; nearState.all=false; persist(); render(); },
   'near-refresh':()=>{ delete nearState.err[nearKey()]; nearState.tried[nearKey()]=false; runNear(true); render(); },
   'near-all':()=>{ nearState.all=!nearState.all; render(); },
@@ -2894,15 +2917,11 @@ const ACT={
     ${accountBlock()}
     <div><div class="field-l">Appearance</div><div class="seg">${[['romantic','Romantic'],['undeniable','Undeniable'],['pixelated','Pixelated']].map(([v,l])=>`<button class="${theme===v?'on':''}" data-act="theme" data-val="${v}">${v==='romantic'?'<span class="theme-sw" aria-hidden="true"><i style="background:#2b5c47"></i><i style="background:#77204a"></i><i style="background:#f4c4b6"></i><i style="background:#b1d1a0"></i></span>':v==='undeniable'?'<span class="theme-sw" aria-hidden="true"><i style="background:#1e459f"></i><i style="background:#cf2a2a"></i><i style="background:#fabd32"></i></span>':v==='pixelated'?'<span class="theme-sw px" aria-hidden="true"><i style="background:#00ff00"></i><i style="background:#cccccc"></i><i style="background:#333333"></i></span>':''}${l}</button>`).join('')}</div></div>
     <form id="set-zip" class="zip-form"><label for="set-zip-in">ZIP code for nearby bookstores</label><div class="zip-row"><input class="inp" id="set-zip-in" inputmode="numeric" maxlength="5" placeholder="e.g. 91360" value="${esc(S.zip||'')}"><button class="btn btn-ghost" type="submit">Save</button></div></form>
-    <form id="set-lb" class="zip-form"><label for="set-lb-in">Letterboxd username<small>Links each movie to your Letterboxd diary.</small></label><div class="zip-row"><input class="inp" id="set-lb-in" placeholder="e.g. yourname" autocapitalize="off" value="${esc(S.lbUser||'')}"><button class="btn btn-ghost" type="submit">Save</button></div></form>
-    <div><div class="field-l">Import from Letterboxd</div><p style="margin:0 0 10px;color:var(--muted);font-size:14px">On Letterboxd, go to Settings, then Data, and export your data. Unzip it and choose watched.csv, diary.csv, ratings.csv or watchlist.csv here.</p>
-      <label class="btn btn-ghost" style="display:inline-flex;cursor:pointer">Choose Letterboxd files<input type="file" id="lb-file" accept=".csv,text/csv" multiple hidden></label></div>
     <div><div class="field-l">Sample library</div><p style="margin:0 0 10px;color:var(--muted);font-size:14px">${acct&&accOn()?`Your notes are saved in this browser and to @${esc(acct.username)}. Restoring the sample replaces everything you've added, in both places.`:`Your notes are kept in this browser only. Restoring the sample replaces everything you've added.`}</p>
     <button class="btn btn-ghost" data-act="reset" id="reset-btn">Restore sample library</button></div>
     <div><div class="field-l">About</div><p class="made-with" style="margin:0;color:var(--muted);font-size:14px">Marginalia was designed by Unnati Maharjan and built with the help of Claude, an AI assistant made by Anthropic.</p></div>
     <div class="sheet-row"><button class="btn btn-primary" data-act="close-sheet">Done</button></div>`, sh=>{ $('#set-zip',sh).onsubmit=e=>{ e.preventDefault(); const z=$('#set-zip-in',sh).value.trim(); if(z&&!/^\d{5}$/.test(z)){ toast('Enter a 5-digit ZIP code'); return; } S.zip=z||''; persist(); toast(z?'ZIP saved':'ZIP cleared'); closeSheet(); render(); };
-      $('#set-lb',sh).onsubmit=e=>{ e.preventDefault(); const u=$('#set-lb-in',sh).value.trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?letterboxd\.com\//,'').split('/')[0]; S.lbUser=u; persist(); toast(u?'Letterboxd linked: @'+u:'Letterboxd unlinked'); render(); };
-      $('#lb-file',sh).onchange=async e=>{ const fs=[...e.target.files]; if(!fs.length) return; try{ const r=await importLetterboxd(fs); closeSheet(); mediaFilter='movie'; go('media'); toast(`Imported ${r.added} film${r.added===1?'':'s'} from Letterboxd`+(r.updated?`, updated ${r.updated}`:'')); }catch(err){ toast('That file could not be read. Choose a CSV from your Letterboxd export.'); } }; }); },
+      }); },
   theme:a=>{ theme=a.dataset.val; try{ localStorage.setItem('marginalia.theme',theme); }catch(e){} applyTheme(); if(route.v==='map'){ closeSheet(); render(); return; } a.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===a)); },
   reset:a=>{ if(!a.dataset.armed){ a.dataset.armed='1'; a.textContent='Tap again to replace your library'; a.style.color='var(--danger)'; return; } S=seed(); persist(); closeSheet(); hist.length=0; route={v:'home'}; render(); toast('Sample library restored'); },
   status:a=>{ const b=book(route.id); b.status=a.dataset.val; if(b.status==='done'){ if(!b.finishedAt) b.finishedAt=Date.now(); } else delete b.finishedAt; if(b.status==='done') b.progress=100; if(b.status==='want') b.progress=0; persist(); render(); if(b.status==='done') toast('done! Nice one.'); },
