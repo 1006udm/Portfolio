@@ -947,6 +947,15 @@ button,a,label,input,select,textarea,.chip{-webkit-tap-highlight-color:transpare
 .rn-count{display:inline-flex;align-items:center;gap:4px;color:var(--accent-ink,var(--accent));font-size:12px;font-weight:600}
 .rn-count .ic{width:13px;height:13px}
 .rel-lib{margin-left:auto}
+/* branch cards in the margin */
+.br-card{border-left-color:var(--accent)!important}
+.br-tag{display:inline-flex;align-items:center;gap:5px;font:700 10.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink,var(--accent))}
+.br-tag .ic{width:13px;height:13px}
+.br-label{font-family:var(--display);font-size:17px;line-height:1.2;color:var(--ink)}
+.br-path{font-size:11.5px;color:var(--faint);margin-top:-4px}
+.bb-idea-l small{font-weight:400;color:var(--faint);font-size:12px}
+#bb-here .ic{width:16px;height:16px}
+.bb-newmap .ic{color:var(--accent)!important}
 /* branch browser */
 .bb-quote{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 8px 8px 0;font-family:var(--read);font-size:15px;line-height:1.4;color:var(--ink)}
 .bb-search{padding:8px 12px}
@@ -1474,8 +1483,7 @@ V.note=id=>{
       <button class="tb" data-cmd="image" title="Add image">${ic('gallery')}</button>
       <span class="sep"></span>
       <button class="tb" data-cmd="highlight" title="Highlight">${ic('highlight')}</button>
-      <button class="tb wide" data-cmd="comment" title="Highlight and comment in the margin">${ic('comment')}<span>Comment</span></button>
-      <button class="tb wide" data-cmd="branch" title="Link the selected words to a branch on a mind map">${ic('tree')}<span>Link to branch</span></button>
+      <button class="tb wide" data-cmd="branch" title="Put the selected words on a mind map as a branch">${ic('tree')}<span>Branch</span></button>
     </div>
     <div class="note-wrap" id="note-wrap"><div class="note-body" id="note-body" contenteditable="true" spellcheck="true">${n.html||''}</div><aside class="margin" id="margin" aria-label="Margin comments"></aside></div>
     <div class="backlinks">
@@ -1826,10 +1834,12 @@ function ancestry(m,x){ const out=[]; let cur=x, guard=0; while(cur&&guard++<50)
 function pathOf(m,x){ const chain=ancestry(m,x).filter(y=>!(y.root&&y.label.trim().toLowerCase()===(m.title||'').trim().toLowerCase())); return [m.title||'Mind map',...chain.map(y=>y.label)]; }
 function branchBrowser(n,range,quote){
   let at={mapId:null,nodeId:null}, q='';
-  const pre=S.maps.find(m=>m.bookId&&(m.bookId===n.bookId||(n.related||[]).some(r=>r.k==='b'&&r.id===m.bookId)));
+  const src=n.bookId?book(n.bookId):n.mediaId?medium(n.mediaId):null;
+  const pre=S.maps.find(m=>(n.bookId&&m.bookId===n.bookId)||(n.mediaId&&m.mediaId===n.mediaId))||S.maps.find(m=>m.bookId&&(n.related||[]).some(r=>r.k==='b'&&r.id===m.bookId));
   if(pre) at={mapId:pre.id,nodeId:null};
-  sheet(`<h2>Link to branch</h2>
+  sheet(`<h2>Branch</h2>
     <blockquote class="bb-quote">${esc(quote.length>160?quote.slice(0,157)+'…':quote)}</blockquote>
+    <label class="bb-idea-l">The idea, in a few words<input class="inp" id="bb-idea" maxlength="70" placeholder="Shorthand for the mind map, e.g. Trees outlive plots"><small>Add it as a new branch below, or leave it blank and link the passage to an existing branch.</small></label>
     <label class="search-box bb-search">${ic('search')}<input id="bb-q" placeholder="Search every branch" autocomplete="off" aria-label="Search branches"></label>
     <nav class="bb-path" id="bb-path" aria-label="Path"></nav>
     <div class="bb-list" id="bb-list" role="list"></div>
@@ -1846,28 +1856,42 @@ function branchBrowser(n,range,quote){
         path.innerHTML=`<span class="bb-crumb now">Results for “${esc(q)}”</span>`; here.hidden=true;
         list.innerHTML=hits.slice(0,40).map(([mp,x])=>row(mp,x,true)).join('')||'<p class="pick-empty">No branches match. Try another word.</p>'; return; }
       if(!mm){ path.innerHTML=`<span class="bb-crumb now">${ic('tree')}Mind maps</span>`; here.hidden=true;
-        list.innerHTML=S.maps.map(mp=>{ const rt=mp.nodes.find(y=>y.root)||mp.nodes[0]; const k=kidsOf(mp,rt.id).length;
+        list.innerHTML=(src&&!S.maps.some(mp=>(n.bookId&&mp.bookId===n.bookId)||(n.mediaId&&mp.mediaId===n.mediaId))?`<div class="bb-row" role="listitem"><button class="bb-open bb-newmap" data-newmap="1">${ic('add')}<span><b>Start a mind map for ${esc(src.title)}</b><small>Your branches for this ${n.bookId?'book':'media'} go here</small></span></button></div>`:'')+S.maps.map(mp=>{ const rt=mp.nodes.find(y=>y.root)||mp.nodes[0]; const k=kidsOf(mp,rt.id).length;
           return `<div class="bb-row" role="listitem"><button class="bb-open" data-map="${mp.id}">${ic('tree')}<span><b>${esc(mp.title||'Mind map')}</b><small>${k} branch${k===1?'':'es'} · ${mp.nodes.length} ideas</small></span><i class="bb-chev" aria-hidden="true">›</i></button></div>`; }).join('')||'<p class="pick-empty">Make a mind map first.</p>'; return; }
       const cur=node(), chain=ancestry(mm,cur);
       path.innerHTML=`<button class="bb-crumb" data-crumb="maps">${ic('tree')}Mind maps</button>`+chain.map((x,i)=>{ const last=i===chain.length-1; const label=x.root?(mm.title||x.label):x.label;
         return `<span class="bb-sep" aria-hidden="true">›</span>${last?`<span class="bb-crumb now" aria-current="location">${esc(label)}</span>`:`<button class="bb-crumb" data-crumb="${x.root?'root':x.id}">${esc(label)}</button>`}`; }).join('');
-      here.hidden=false; here.textContent=cur.root?'Link to the whole map':'Link to “'+(cur.label.length>28?cur.label.slice(0,26)+'…':cur.label)+'”'; here.dataset.link=mm.id+'|'+cur.id;
+      here.hidden=false; const idea=$('#bb-idea',s).value.trim(), where=cur.root?(mm.title||'the map'):cur.label, short=where.length>24?where.slice(0,22)+'…':where;
+      here.innerHTML=idea?`${ic('add')}Add “${esc(idea.length>22?idea.slice(0,20)+'…':idea)}” under ${esc(short)}`:(cur.root?'Link to the whole map':'Link to “'+esc(short)+'”');
+      here.dataset.link=mm.id+'|'+cur.id; here.dataset.mode=idea?'new':'link';
       const kids=kidsOf(mm,cur.id);
       list.innerHTML=kids.map(x=>row(mm,x,false)).join('')||`<p class="pick-empty">“${esc(cur.label)}” has no branches of its own. Link here, or go back up the path.</p>`;
       path.scrollLeft=path.scrollWidth; }
-    function link(key){ const [mapId,nodeId]=key.split('|'), mm=mapOf(mapId), x=mm&&mm.nodes.find(y=>y.id===nodeId); if(!x) return;
+    function link(key,asNew){ let [mapId,nodeId]=key.split('|'), mm=mapOf(mapId), x=mm&&mm.nodes.find(y=>y.id===nodeId); if(!x) return;
+      if(asNew){ const label=$('#bb-idea',s).value.trim(); if(!label){ $('#bb-idea',s).focus(); return; } x=growBranch(mm,x,label); nodeId=x.id; }
       const body=$('#note-body'), id=uid('r'); const marks=wrapRange(range,{class:'hl ref','data-r':id},body); if(!marks.length){ toast('Select some text first'); closeSheet(); return; }
       S.refs=S.refs||[]; S.refs.push({id,noteId:n.id,mapId,nodeId,quote:quote.length>280?quote.slice(0,277)+'…':quote,created:Date.now()});
-      n.html=body.innerHTML; n.updated=Date.now(); persist(); closeSheet(); renderNoteBranches(n); toast('Linked to '+pathOf(mm,x).join(' › ')); }
+      n.html=body.innerHTML; n.updated=Date.now(); persist(); closeSheet(); renderNoteBranches(n); if(noteMargin) noteMargin.render(); toast((asNew?'New branch: ':'Linked to ')+pathOf(mm,x).join(' › ')); }
     s.addEventListener('click',e=>{
       const mp=e.target.closest('[data-map]'); if(mp){ at={mapId:mp.dataset.map,nodeId:null}; draw(); list.scrollTop=0; return; }
-      const op=e.target.closest('[data-open]'); if(op){ const [mapId,nodeId]=op.dataset.open.split('|'); if(op.dataset.leaf&&!q){ link(op.dataset.open); return; } q=''; qi.value=''; at={mapId,nodeId}; draw(); list.scrollTop=0; return; }
+      const op=e.target.closest('[data-open]'); if(op){ const [mapId,nodeId]=op.dataset.open.split('|'); if(op.dataset.leaf&&!q&&!$('#bb-idea',s).value.trim()){ link(op.dataset.open); return; } q=''; qi.value=''; at={mapId,nodeId}; draw(); list.scrollTop=0; return; }
       const cr=e.target.closest('[data-crumb]'); if(cr){ const c=cr.dataset.crumb; if(c==='maps') at={mapId:null,nodeId:null}; else if(c==='root') at.nodeId=null; else at.nodeId=c; draw(); list.scrollTop=0; return; }
+      const nm=e.target.closest('[data-newmap]'); if(nm){ const mp=mapFor(n); at={mapId:mp.id,nodeId:null}; draw(); return; }
+      if(e.target.closest('#bb-here')){ link(here.dataset.link,here.dataset.mode==='new'); return; }
       const lk=e.target.closest('[data-link]'); if(lk){ link(lk.dataset.link); } });
+    $('#bb-idea',s).addEventListener('input',()=>{ if(!q) draw(); });
+    $('#bb-idea',s).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if(!here.hidden) here.click(); } });
     qi.oninput=()=>{ q=qi.value.trim(); draw(); };
     qi.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const b=list.querySelector('[data-link]'); if(b) b.click(); } };
-    draw(); });
+    draw(); setTimeout(()=>$('#bb-idea',s).focus(),50); });
 }
+// a new idea on a map, placed beside its parent; the map's own layout tidies it the next time it grows
+function growBranch(m,par,label){ const id=uid('i'); const k=kidsOf(m,par.id).length, a=k*2.39996+(par.x||0)*0.01;
+  const pp=par.parent&&m.nodes.find(y=>y.id===par.parent), dx=pp?(par.x-pp.x):1, dz=pp?((par.z||0)-(pp.z||0)):0, len=Math.hypot(dx,dz)||1, L=par.root?225:150;
+  const x={id,label,parent:par.id,x:Math.round((par.x||0)+dx/len*L*0.8+Math.cos(a)*L*0.45),y:Math.round((par.y||0)+(par.root?(k%2?-40:40):(par.y>0?30:-30))),z:Math.round((par.z||0)+dz/len*L*0.8+Math.sin(a)*L*0.45)};
+  m.nodes.push(x); return x; }
+function mapFor(n){ const src=n.bookId?book(n.bookId):n.mediaId?medium(n.mediaId):null; const t=src?src.title:'Untitled map';
+  const m={id:uid('m'),bookId:n.bookId||null,mediaId:n.mediaId||null,title:t,nodes:[{id:'r',label:t,x:0,y:0,z:0,root:true}],links:[]}; S.maps.push(m); persist(); return m; }
 
 function noteBranchesHTML(n){ const bs=branchesOfNote(n.id); if(!bs.length) return '';
   return `<div class="bl-group"><h3>Sourced on mind maps · ${bs.length}</h3><div class="bl-list">${bs.map(b=>`<button class="bl-item" data-branch="${b.m.id}|${b.x.id}">${ic('tree')}<span>${esc(branchName(b.m,b.x))}${b.refs?` <small class="bl-n">${b.refs} reference${b.refs===1?'':'s'}</small>`:''}</span></button>`).join('')}</div></div>`; }
@@ -2809,6 +2833,9 @@ function wrapRange(range, attrs, root){ // wraps each text segment inside the ra
     mid.parentNode.insertBefore(mk,mid); mk.appendChild(mid); marks.push(mk); });
   return marks;
 }
+function branchCard(r){ const m=mapOf(r.mapId), x=m&&m.nodes.find(y=>y.id===r.nodeId); const path=m&&x?pathOf(m,x):['Deleted branch'];
+  return `<div class="mc-card br-card" data-r="${r.id}" tabindex="0"><span class="br-tag">${ic('tree')}Branch</span><b class="br-label">${esc(path[path.length-1])}</b><small class="br-path">${esc(path.slice(0,-1).join(' › '))}</small><blockquote>${esc(r.quote)}</blockquote>
+    <div class="mc-foot"><small>${new Date(r.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small>${m&&x?'<button class="mc-b" data-ract="open">Open on map</button>':''}<button class="mc-b danger" data-ract="del">Remove</button></div></div>`; }
 function unwrap(mk){ const p=mk.parentNode; if(!p) return; while(mk.firstChild) p.insertBefore(mk.firstChild,mk); p.removeChild(mk); p.normalize(); }
 let editingC=null;
 function commentCard(c){
@@ -2825,18 +2852,19 @@ function mountMargin(n, body){
   const mine=()=>(S.comments||[]).filter(c=>c.noteId===n.id);
   // drop empty drafts left from an earlier visit
   mine().filter(c=>c.draft&&!c.text).forEach(c=>{ body.querySelectorAll(`mark[data-c="${c.id}"]`).forEach(unwrap); S.comments=S.comments.filter(x=>x!==c); n.html=body.innerHTML; });
-  const markOf=id=>body.querySelector(`mark[data-c="${id}"]`);
+  const markOf=id=>body.querySelector(`mark[data-c="${id}"],mark[data-r="${id}"]`);
+  const myRefs=()=>(S.refs||[]).filter(r=>r.noteId===n.id&&body.querySelector(`mark[data-r="${r.id}"]`));
   function layout(){
     const cards=[...margin.querySelectorAll('.mc-card')];
     if(!wide()){ cards.forEach(c=>c.style.top=''); margin.style.minHeight=''; return; }
     const top0=wrap.getBoundingClientRect().top; let y=0;
-    cards.forEach(card=>{ const mk=markOf(card.dataset.c); const want=mk?mk.getBoundingClientRect().top-top0-6:y; const top=Math.max(want,y); card.style.top=top+'px'; y=top+card.offsetHeight+10; });
+    cards.forEach(card=>{ const mk=markOf(card.dataset.c||card.dataset.r); const want=mk?mk.getBoundingClientRect().top-top0-6:y; const top=Math.max(want,y); card.style.top=top+'px'; y=top+card.offsetHeight+10; });
     margin.style.minHeight=y+'px';
   }
   function render(){
-    const cs=mine(), pos=c=>{ const mk=markOf(c.id); return mk?mk.getBoundingClientRect().top:1e9; };
-    cs.sort((a,b)=>pos(a)-pos(b));
-    margin.innerHTML=`<h3 class="margin-h">Margin comments · ${cs.length}</h3>`+(cs.map(commentCard).join('')||'<p class="margin-empty">Select words or a paragraph, then press the comment button to write in the margin.</p>');
+    const pos=c=>{ const mk=markOf(c.id); return mk?mk.getBoundingClientRect().top:1e9; };
+    const items=[...mine().map(c=>({c,id:c.id})),...myRefs().map(r=>({r,id:r.id}))].sort((a,b)=>pos(a)-pos(b));
+    margin.innerHTML=`<h3 class="margin-h">Branches · ${items.filter(x=>x.r).length}</h3>`+(items.map(x=>x.r?branchCard(x.r):commentCard(x.c)).join('')||'<p class="margin-empty">Select words or a paragraph, then press Branch to put the idea on a mind map. The passage stays linked to the branch.</p>');
     layout();
     const ta=$('#mc-ta'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); ta.oninput=layout; ta.onkeydown=e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){ e.preventDefault(); act('save',ta.closest('.mc-card').dataset.c); } if(e.key==='Escape') act('cancel',ta.closest('.mc-card').dataset.c); }; }
   }
@@ -2848,11 +2876,16 @@ function mountMargin(n, body){
     if(a==='cancel'){ editingC=null; if(c.draft&&!c.text){ body.querySelectorAll(`mark[data-c="${id}"]`).forEach(unwrap); S.comments=S.comments.filter(x=>x!==c); n.html=body.innerHTML; persist(); } render(); return; }
     if(a==='del'){ body.querySelectorAll(`mark[data-c="${id}"]`).forEach(unwrap); S.comments=S.comments.filter(x=>x!==c); n.html=body.innerHTML; n.updated=Date.now(); persist(); render(); toast('Comment deleted'); }
   }
-  margin.addEventListener('click',e=>{ const b=e.target.closest('[data-cact]'); if(b){ act(b.dataset.cact,b.closest('.mc-card').dataset.c); return; }
+  margin.addEventListener('click',e=>{ const ra=e.target.closest('[data-ract]'); if(ra){ const r=(S.refs||[]).find(x=>x.id===ra.closest('.mc-card').dataset.r); if(!r) return;
+      if(ra.dataset.ract==='open'){ pendingNode={mapId:r.mapId,nodeId:r.nodeId}; go('map',r.mapId); return; }
+      if(ra.dataset.ract==='del'){ body.querySelectorAll(`mark[data-r="${r.id}"]`).forEach(unwrap); S.refs=S.refs.filter(x=>x!==r); n.html=body.innerHTML; n.updated=Date.now(); persist(); render(); renderNoteBranches(n); toast('Branch link removed. The idea stays on the map.'); return; } }
+    const rc=e.target.closest('.mc-card[data-r]'); if(rc&&!e.target.closest('button')){ const mk=markOf(rc.dataset.r); if(mk){ body.querySelectorAll(`mark[data-r="${rc.dataset.r}"]`).forEach(m=>m.classList.add('flash')); setTimeout(()=>body.querySelectorAll('mark.flash').forEach(m=>m.classList.remove('flash')),1200); if(!wide()) mk.scrollIntoView({block:'center',behavior:'smooth'}); } return; }
+    const b=e.target.closest('[data-cact]'); if(b){ act(b.dataset.cact,b.closest('.mc-card').dataset.c); return; }
     const card=e.target.closest('.mc-card'); if(card&&!card.classList.contains('editing')){ const mk=markOf(card.dataset.c); if(mk){ flash(card.dataset.c,true); setTimeout(()=>flash(card.dataset.c,false),1200); if(!wide()) mk.scrollIntoView({block:'center',behavior:'smooth'}); } } });
-  margin.addEventListener('mouseover',e=>{ const card=e.target.closest('.mc-card'); if(card) flash(card.dataset.c,true); });
-  margin.addEventListener('mouseout',e=>{ const card=e.target.closest('.mc-card'); if(card) flash(card.dataset.c,false); });
-  body.addEventListener('click',e=>{ const mk=e.target.closest('mark[data-c]'); if(!mk) return; margin.querySelectorAll('.mc-card').forEach(c=>c.classList.toggle('active',c.dataset.c===mk.dataset.c)); const card=margin.querySelector(`.mc-card[data-c="${mk.dataset.c}"]`); if(card&&!wide()) card.scrollIntoView({block:'center',behavior:'smooth'}); });
+  const flashAny=(card,on)=>{ if(card.dataset.c) flash(card.dataset.c,on); else body.querySelectorAll(`mark[data-r="${card.dataset.r}"]`).forEach(m=>m.classList.toggle('flash',on)); };
+  margin.addEventListener('mouseover',e=>{ const card=e.target.closest('.mc-card'); if(card) flashAny(card,true); });
+  margin.addEventListener('mouseout',e=>{ const card=e.target.closest('.mc-card'); if(card) flashAny(card,false); });
+  body.addEventListener('click',e=>{ const mk=e.target.closest('mark[data-c],mark[data-r]'); if(!mk) return; const key=mk.dataset.c||mk.dataset.r; margin.querySelectorAll('.mc-card').forEach(c=>c.classList.toggle('active',(c.dataset.c||c.dataset.r)===key)); const card=margin.querySelector(`.mc-card[data-c="${key}"],.mc-card[data-r="${key}"]`); if(card&&!wide()) card.scrollIntoView({block:'center',behavior:'smooth'}); });
   let raf=0; const relayout=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(layout); };
   body.addEventListener('input',relayout);
   if(window.ResizeObserver){ const ro=new ResizeObserver(()=>{ if(!body.isConnected){ ro.disconnect(); return; } relayout(); }); ro.observe(body); }
@@ -2864,7 +2897,7 @@ function mountMargin(n, body){
       s.removeAllRanges(); S.comments=S.comments||[]; S.comments.push({id,noteId:n.id,quote:quote.length>220?quote.slice(0,217)+'…':quote,text:'',created:Date.now(),draft:true});
       n.html=body.innerHTML; n.updated=Date.now(); persist(); editingC=id; render(); },
     highlight(){ restoreSel(); const hit=closestSel('mark.hl');
-      if(hit){ if(hit.dataset.c){ toast('This highlight has a comment. Delete the comment to remove it.'); return; } unwrap(hit); n.html=body.innerHTML; persist(); relayout(); return; }
+      if(hit){ if(hit.dataset.c||hit.dataset.r){ toast(hit.dataset.r?'This passage is linked to a branch. Remove it from the margin first.':'This highlight has a comment. Delete the comment to remove it.'); return; } unwrap(hit); n.html=body.innerHTML; persist(); relayout(); return; }
       const s=getSelection(); if(!s.rangeCount||s.isCollapsed||!body.contains(s.anchorNode)){ toast('Select text to highlight'); return; }
       wrapRange(s.getRangeAt(0),{class:'hl'},body); s.removeAllRanges(); n.html=body.innerHTML; n.updated=Date.now(); persist(); relayout(); },
     render
