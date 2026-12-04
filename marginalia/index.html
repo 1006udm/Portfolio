@@ -1,7 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marginalia · Unnati Maharjan</title>
 <meta name="description" content="Marginalia: a reading notebook for books, movies, notes, passages, mind maps and articles. A working app by Unnati Maharjan.">
-<link rel="icon" href="../assets/images/projects/marginalia-480.webp" type="image/webp">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marginalia"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+
 <meta property="og:title" content="Marginalia"><meta property="og:description" content="A reading notebook for notes, passages, mind maps and articles."><meta property="og:image" content="https://1006udm.github.io/Portfolio/assets/images/projects/marginalia-960.webp">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -568,6 +574,7 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
 .book-select{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13px;max-width:220px}
 .note-title{font-family:var(--read);font-weight:500;font-size:clamp(28px,4.6vw,38px);line-height:1.15;border:0;background:none;width:100%;padding:0;letter-spacing:-.01em}
 .note-title:focus{outline:none}
+textarea.note-title{display:block;resize:none;overflow:hidden;font:inherit;font-family:var(--read);color:inherit;min-height:1.2em}
 .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tag-inp{border:0;background:none;font-size:13px;padding:3px 4px;width:120px;color:var(--muted)}
 .tag-inp:focus{outline:none;color:var(--ink)}
@@ -840,6 +847,70 @@ a.wikilink::before{content:"↗ ";font-size:.75em;opacity:.7}
 .wf-busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:wfSpin .8s linear infinite;vertical-align:-1px}
 @keyframes wfSpin{to{transform:rotate(360deg)}}
 .inp.wf-filled{border-color:var(--accent)!important;background:color-mix(in srgb,var(--tint) 45%,var(--paper))!important}
+/* ---------- phones: thumb-sized targets, no zoom-on-focus, layouts that use the full width ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,label,input,select,textarea,.chip{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (max-width:899px){
+  input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea,.inp,.search-box input,.tag-inp,.book-select,.sort-sel select{font-size:16px!important}
+  textarea.note-title{font-size:clamp(26px,7vw,32px)!important}
+  .map-title{font-size:20px!important}
+  .main{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+  .page{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+  .tabbar .tab{min-height:48px;justify-content:center;flex:1}
+  .tab.create{flex:none}
+  .icon-btn{width:44px;height:44px}
+  .back{min-height:40px;padding:8px 10px 8px 2px}
+  .chip,button.chip,.filters .chip,.tag-cloud .chip{min-height:36px;padding:6px 13px}
+  .facts .chip,.note-row .chip,.rowmeta .chip,.tags .chip{min-height:0}
+  .seg button,.mt,.btn,.rel-add,.wl-btn,.react button{min-height:40px}
+  .seg{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:none;white-space:nowrap}
+  .mc-b{min-height:34px;padding:6px 10px}
+  .tags .chip .x{padding:6px 4px;margin:-6px -4px -6px 2px}
+  .tag-inp{min-height:36px}
+  .book-select{min-height:38px}
+  .sec-grip{width:30px;height:34px}
+  .tb{width:42px;height:40px}
+  .mc{width:44px;height:44px}
+  input[type=range]{height:32px}
+  .hope-chk{width:40px;height:40px}
+  .sheet{padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;width:100%;max-height:calc(100% - 24px)}
+  .scrim{padding:12px 0 0}
+  .sheet-row{position:sticky;bottom:-18px;background:inherit;padding:10px 0 4px;margin-top:2px}
+  .field-l,.eyebrow,.kind,.rel-l,.margin-h,.bl-group h3,.group-h,.side-h{font-size:12px}
+  .cover .ca{font-size:10.5px}
+  .pill{font-size:12px}
+  small,.mc-foot small{font-size:12px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .links-grid{grid-template-columns:minmax(0,1fr)}
+  .near-row .acts .btn{min-height:36px}
+}
+@media (max-width:899px){
+  .sheet:has([data-act="theme"]) .seg{flex-wrap:wrap!important;overflow:visible;row-gap:6px!important}
+  .sec-h:has([data-act="art-tab"]){flex-wrap:wrap;align-items:flex-start}
+  .sec-h:has([data-act="art-tab"]) .art-new{width:100%}
+}
+@media (max-width:560px){
+  .book-head,.medium-head{grid-template-columns:minmax(0,1fr)!important;gap:14px}
+  .book-head > .cover{width:120px}
+  .medium-head > .tile{width:120px}
+  .book-head > .cover.has-img,.medium-head > .tile.has-img{box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .title-row h1{font-size:clamp(28px,8vw,36px)!important}
+  .facts{grid-template-columns:96px minmax(0,1fr);gap:10px 12px}
+  .out-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .out{min-height:48px}
+  .toolbar{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .toolbar::-webkit-scrollbar{display:none}
+  .toolbar .tb{flex:none}
+  .ed-top{gap:6px}
+  .page-head h1{font-size:clamp(32px,10vw,42px)!important}
+}
+@media (hover:none){
+  .note-row:hover,.lib-row:hover,.media-row:hover,.res-book:hover,.nav-item:hover,.side-link:hover{background:none}
+  .shelf-item:hover .cover{transform:none}
+  .note-row:active,.lib-row:active,.media-row:active,.res-book:active{background:var(--hover,var(--tint))}
+}
 .back-port{display:inline-block;align-self:flex-start;margin:-8px 0 -10px 8px;font-size:12px;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
 .back-port:hover{color:var(--ink);border-color:var(--ink)}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
@@ -1291,7 +1362,7 @@ V.note=id=>{
       <button class="icon-btn trash-btn" id="trash-note" aria-label="Delete note">${ic('trash')}</button>
       <button class="done-btn" id="done-btn" aria-label="done! Save and go back">${ic('tick-b','word')}</button></div>
     ${isArticle(n)?articleBar(n):''}
-    <input class="note-title" id="note-title" value="${esc(n.title)}" placeholder="${isArticle(n)?'Article title':'Untitled note'}" aria-label="Title">
+    <textarea class="note-title" id="note-title" rows="1" placeholder="${isArticle(n)?'Article title':'Untitled note'}" aria-label="Title">${esc(n.title)}</textarea>
     ${isArticle(n)?`<input class="art-subtitle" id="art-subtitle" value="${esc(n.article.subtitle||'')}" placeholder="Add a subtitle" aria-label="Subtitle">`:''}
     <div class="tags" id="tags">${(n.tags||[]).map(t=>`<span class="chip">#${esc(t)}<button class="x" data-act="rm-tag" data-t="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<input class="tag-inp" id="tag-inp" placeholder="+ add tag" aria-label="Add tag"></div>
     ${relatedRow(n)}
@@ -1552,7 +1623,9 @@ let savedRange=null;
 function mountNote(n){
   const body=$('#note-body'), title=$('#note-title'), done=$('#done-btn');
   const changed=()=>{ n.updated=Date.now(); done.classList.add('live'); persist(); };
-  title.oninput=()=>{ n.title=title.value; changed(); };
+  const fitTitle=()=>{ title.style.height='auto'; title.style.height=title.scrollHeight+'px'; }; fitTitle(); requestAnimationFrame(fitTitle);
+  title.oninput=()=>{ if(/\n/.test(title.value)) title.value=title.value.replace(/\n+/g,' '); n.title=title.value; fitTitle(); changed(); };
+  title.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); body.focus(); } };
   body.oninput=()=>{ n.html=body.innerHTML; changed(); };
   $('#note-book').onchange=e=>{ const [k,id]=e.target.value.split(':'); n.bookId=k==='b'?id:null; n.mediaId=k==='m'?id:null; changed(); };
   done.onclick=()=>{ n.html=body.innerHTML; done.classList.remove('live'); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} toast('Saved'); back(); };
@@ -2976,4 +3049,5 @@ addEventListener('online',()=>{ if(acct&&accOn()) pushLib(false); });
 setTimeout(()=>{ const due=(S.reminders||[]).filter(r=>!r.done&&r.at<=Date.now()); if(due.length) toast(due.length===1?'Time to write: '+due[0].title:due.length+' writing reminders are due. See Home.'); },900);
 </script>
 
+<script>if('serviceWorker' in navigator&&location.protocol==='https:') addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
