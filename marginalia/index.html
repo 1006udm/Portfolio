@@ -2092,7 +2092,7 @@ async function importLetterboxd(files){
   persist(); return {added,updated,skipped}; }
 
 /* ---------- profiles: optional sign-in so a library follows you to any browser ---------- */
-const MG_API_DEFAULT=''; // the Marginalia accounts Worker on Cloudflare (free plan); empty hides profiles
+const MG_API_DEFAULT='https://marginalia-api.diyamaharjan06.workers.dev'; // the Marginalia accounts Worker on Cloudflare (free plan); empty hides profiles
 const MG_API=(()=>{ try{ return localStorage.getItem('marginalia.api')||MG_API_DEFAULT; }catch(e){ return MG_API_DEFAULT; } })().replace(/\/+$/,'');
 const ACC_KEY='marginalia.session';
 let acct=null; try{ acct=JSON.parse(localStorage.getItem(ACC_KEY)||'null'); }catch(e){}

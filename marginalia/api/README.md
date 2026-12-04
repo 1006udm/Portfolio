@@ -7,4 +7,4 @@
 - Eight wrong passwords in a row lock a profile for 15 minutes.
 - Only requests from `https://1006udm.github.io` are accepted.
 
-Setup: create a Worker in the Cloudflare dashboard, paste `worker.js`, add a D1 binding named `DB` pointing at the `marginalia` database, deploy, then put the Worker's URL in `MG_API_DEFAULT` in `marginalia/index.html`.
+Setup: create a Worker in the Cloudflare dashboard, paste `worker.js`, add a D1 binding named `DB` pointing at the `marginalia` database, deploy, then put the Worker's URL in `MG_API_DEFAULT` in `marginalia/index.html`. Live at https://marginalia-api.diyamaharjan06.workers.dev
