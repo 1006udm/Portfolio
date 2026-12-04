@@ -940,6 +940,13 @@ button,a,label,input,select,textarea,.chip{-webkit-tap-highlight-color:transpare
 .tr-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tr-choices .chip{white-space:normal;text-align:left;height:auto}
 @media (max-width:560px){ .tr-body{font-size:17px} .tr-body.timed .tr-p{padding-left:0;padding-top:28px} .tr-t{top:0} .embed[style*="9/16"]{max-width:100%} }
+/* research notes in the library */
+.tile-note{display:grid;place-items:center;border-radius:6px;background:var(--tint);color:var(--accent-ink,var(--accent));aspect-ratio:1!important;width:44px}
+.tile-note .ic{width:22px;height:22px}
+.lib-row.note-lib b{font-family:var(--display)}
+.rn-count{display:inline-flex;align-items:center;gap:4px;color:var(--accent-ink,var(--accent));font-size:12px;font-weight:600}
+.rn-count .ic{width:13px;height:13px}
+.rel-lib{margin-left:auto}
 /* branch browser */
 .bb-quote{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 8px 8px 0;font-family:var(--read);font-size:15px;line-height:1.4;color:var(--ink)}
 .bb-search{padding:8px 12px}
@@ -1418,7 +1425,7 @@ V.book=id=>{
       ${remindersHTML((S.reminders||[]).filter(r=>r.bookId===id),false,'rem:'+id)}</section>
     <section><div class="sec-h"><h2>Notes · ${ns.length}</h2><button class="btn btn-ghost" data-act="create-note" data-book="${id}">${ic('add')}New note</button></div>
       ${ns.length?`<div class="note-list"${ORD('notes:b:'+id)}>${applyOrder('notes:b:'+id,ns,n=>n.id).map(n=>noteRow(n)).join('')}</div>`:'<p class="empty">No notes yet. Start one when something catches you.</p>'}</section>
-    ${(()=>{ const rn=S.notes.filter(n=>(n.related||[]).some(r=>r.k==='b'&&r.id===id)); return rn.length?`<section><div class="sec-h"><h2>In research notes · ${rn.length}</h2></div><div class="note-list"${ORD('rn:b:'+id)}>${applyOrder('rn:b:'+id,rn,n=>n.id).map(n=>noteRow(n)).join('')}</div></section>`:''; })()}
+    ${inResearchSection('b',id)}
     <section><div class="sec-h"><h2>Passages · ${ps.length}</h2></div>
       <div class="passages"${ORD('passages:'+id,1)}>${applyOrder('passages:'+id,ps,p=>p.id).map(p=>`<div class="passage" data-oid="${p.id}">${ic('quote')}<div><p>${esc(p.text)}</p><span class="pg">p. ${esc(p.page)}</span></div><button class="icon-btn" data-act="del-passage" data-id="${p.id}" aria-label="Delete passage">${ic('trash')}</button></div>`).join('')}
       <form class="add-passage" id="add-passage"><input class="inp" id="pp-page" inputmode="numeric" placeholder="Page" aria-label="Page"><input class="inp" id="pp-text" placeholder="A passage, or what it made you think" aria-label="Passage"><button class="btn btn-ghost" type="submit">${ic('add')}Add</button></form></div></section>
@@ -1427,12 +1434,21 @@ V.book=id=>{
   </div>`;
 };
 
+/* research notes and the library, linked both ways */
+const isResearchNote=n=>n&&!n.bookId&&!n.mediaId&&!n.article;
+const researchNotes=()=>S.notes.filter(isResearchNote);
+const notesAbout=(k,id)=>S.notes.filter(n=>!n.article&&(n.related||[]).some(r=>r.k===k&&r.id===id));
+function relNames(n){ return (n.related||[]).map(r=>r.k==='b'?book(r.id):medium(r.id)).filter(Boolean).map(o=>o.title); }
+function inResearchSection(k,id){ const rn=notesAbout(k,id);
+  return `<section id="rn-sec"><div class="sec-h"><h2>In research notes · ${rn.length}</h2><button class="btn btn-ghost" data-act="rn-link" data-k="${k}" data-id="${id}">${ic('link')}Add to a research note</button></div>
+    ${rn.length?`<div class="note-list"${ORD('rn:'+k+':'+id)}>${applyOrder('rn:'+k+':'+id,rn,n=>n.id).map(n=>noteRow(n)).join('')}</div>`:'<p class="empty">Not in any research notes yet. Add it to one to gather it with other books and media on the same topic.</p>'}</section>`; }
+
 function relatedRow(n){
   const rel=(n.related||[]).map(r=>({r,o:r.k==='b'?book(r.id):medium(r.id)})).filter(x=>x.o);
   const research=!n.bookId&&!n.mediaId;
   return `<div class="related ${research?'is-research':''}"><span class="rel-l">${research?'Books & media on this topic':'Related books & media'}</span>
     <span class="rel-list"${ORD('related:'+n.id)}>${rel.map(({r,o})=>`<span class="rel-chip" data-oid="${r.k}:${o.id}"><button data-go="${r.k==='b'?'book':'medium'}:${o.id}">${r.k==='b'?`<span class="swatch" style="background:${o.cover[0]}"></span>`:`<span class="mini-tile">${ic(MT[o.type].ic)}</span>`}<span class="t">${esc(o.title)}</span></button><button class="x" data-act="rel-rm" data-k="${r.k}" data-id="${o.id}" aria-label="Remove ${esc(o.title)}">×</button></span>`).join('')}</span>
-    <button class="rel-add" data-act="rel-add">${ic('add')}Add book or media</button></div>`;
+    <button class="rel-add" data-act="rel-add">${ic('add')}Add book or media</button>${research?`<button class="rel-add rel-lib" data-act="lib-notes">${ic('menu')}See in Library</button>`:''}</div>`;
 }
 V.note=id=>{
   const n=note(id);
@@ -1523,9 +1539,10 @@ const SORTS=[
 ];
 function libItems(){
   const items=[...S.books.map(b=>({k:'book',o:b,title:b.title,who:b.author,pub:pubTime(b.published),pubLabel:b.published,logged:b.added,fin:b.status==='done'?b.finishedAt:null,done:b.status==='done'})),
-               ...S.media.map(m=>({k:'media',o:m,title:m.title,who:m.creator,pub:null,pubLabel:'',logged:m.added,fin:m.status==='done'?m.finishedAt:null,done:m.status==='done'}))];
+               ...S.media.map(m=>({k:'media',o:m,title:m.title,who:m.creator,pub:null,pubLabel:'',logged:m.added,fin:m.status==='done'?m.finishedAt:null,done:m.status==='done'})),
+               ...researchNotes().map(n=>({k:'note',o:n,title:n.title||'Untitled note',who:relNames(n).join(', '),pub:null,pubLabel:'',logged:n.created||n.updated,fin:null,done:false,isNote:true}))];
   if(LIB.kind==='movie'){ LIB.kind='media'; LIB.mtype='movie'; }
-  return items.filter(x=>(LIB.kind==='all'||(LIB.kind==='media'?x.k==='media'&&(!LIB.mtype||LIB.mtype==='all'||x.o.type===LIB.mtype):x.k===LIB.kind))&&(LIB.status==='all'||(LIB.status==='done'?x.done:!x.done)));
+  return items.filter(x=>(x.isNote?(LIB.kind==='all'||LIB.kind==='note')&&LIB.status!=='done'&&LIB.status!=='open':true)&&(LIB.kind==='all'||(LIB.kind==='media'?x.k==='media'&&(!LIB.mtype||LIB.mtype==='all'||x.o.type===LIB.mtype):x.k===LIB.kind))&&(LIB.status==='all'||(LIB.status==='done'?x.done:!x.done)));
 }
 const surnameFirst = n => { const parts=String(n||'').trim().split(/\s+/); if(parts.length<2) return n||''; const last=parts.pop(); return last+', '+parts.join(' '); };
 const whoKey = x => x.k==='book' ? surnameFirst(x.who) : (x.who||'');
@@ -1550,6 +1567,11 @@ function groupOf(x){
 }
 function libRow(x){
   const field=LIB.sort.split('-')[0], o=x.o;
+  if(x.isNote){ const about=relNames(o), refs=(S.refs||[]).filter(r=>r.noteId===o.id).length, bs=branchesOfNote(o.id).length;
+    return `<button class="lib-row note-lib" data-go="note:${o.id}" data-oid="note:${o.id}"><span class="tile tile-note" aria-hidden="true">${ic('edit')}</span><b>${esc(x.title)}</b>
+      <span class="cr"><span class="kind">Research note</span><span>${about.length?'On '+esc(about.slice(0,3).join(', '))+(about.length>3?' and '+(about.length-3)+' more':''):'Not linked to books or media yet'}</span></span>
+      <span class="side-v"><span class="key">${field==='logged'?'Edited '+fmtDate(o.updated):ago(o.updated)}</span><span>${bs?bs+' branch'+(bs===1?'':'es'):''}</span></span></button>`; }
+  const rn=notesAbout(x.k==='book'?'b':'m',o.id).length;
   const visual = x.k==='book' ? coverHTML(o,true) : tileHTML(o);
   const kind = x.k==='book' ? 'Book' : MT[o.type].l;
   const key = field==='pub' ? (x.pubLabel?'Published '+esc(x.pubLabel.split(' (')[0]):'No published date')
@@ -1559,7 +1581,7 @@ function libRow(x){
   const st = x.done ? `<span class="done-badge plain">done!</span>`
     : x.k==='book' ? (o.status==='reading'?`${o.progress}% read`:'Want to read') : (o.status==='progress'?MT[o.type].ing:'Want to '+MT[o.type].verb);
   return `<button class="lib-row" data-go="${x.k==='book'?'book':'medium'}:${o.id}" data-oid="${x.k}:${o.id}">${visual}<b>${esc(o.title)}</b>
-    <span class="cr"><span class="kind">${kind}</span><span>${esc(x.who)}</span></span>
+    <span class="cr"><span class="kind">${kind}</span><span>${esc(x.who)}</span>${rn?`<span class="rn-count">${ic('edit')}${rn} research note${rn===1?'':'s'}</span>`:''}</span>
     <span class="side-v"><span class="key">${key}</span>${st}</span></button>`;
 }
 V.library=()=>{
@@ -1569,13 +1591,13 @@ V.library=()=>{
   items.forEach(x=>{ const g=groupOf(x); if(g!==null&&g!==last){ rows+=`<div class="group-h">${esc(g)}</div>`; last=g; } rows+=libRow(x); });
   const label=SORTS.flatMap(([g,o])=>o.map(([v,l])=>[v,g+', '+l.toLowerCase()])).find(([v])=>v===LIB.sort)[1];
   return `<div class="page">
-  <header class="page-head"><h1>Library</h1><p class="sub">Everything you've logged, books and media (albums, articles, movies and podcasts) together.</p>
-    <div class="stats"><span><b>${S.books.length}</b>books</span><span><b>${S.media.length}</b>media</span><span><b>${all.filter(Boolean).length}</b>finished</span><span><b>${all.filter(x=>!x).length}</b>not finished</span></div></header>
+  <header class="page-head"><h1>Library</h1><p class="sub">Everything you've logged, books and media (albums, articles, digital media, movies and podcasts) together, with the research notes that tie them to each other.</p>
+    <div class="stats"><span><b>${S.books.length}</b>books</span><span><b>${S.media.length}</b>media</span><span><b>${researchNotes().length}</b>research notes</span><span><b>${all.filter(Boolean).length}</b>finished</span><span><b>${all.filter(x=>!x).length}</b>not finished</span></div></header>
   <div class="lib-tools">
     <div class="left">
-      <div class="filters" aria-label="Type">${[['all','All'],['book','Books'],['media','Media']].map(([v,l])=>`<button class="chip ${LIB.kind===v?'on':''}" data-act="lib" data-k="kind" data-val="${v}">${l}</button>`).join('')}</div>
+      <div class="filters" aria-label="Type">${[['all','All'],['book','Books'],['media','Media'],['note','Research notes']].map(([v,l])=>`<button class="chip ${LIB.kind===v?'on':''}" data-act="lib" data-k="kind" data-val="${v}">${l}</button>`).join('')}</div>
       ${LIB.kind==='media'?`<div class="filters lib-sub" aria-label="Media type">${[['all','All media'],...Object.entries(MT).sort((a,b)=>a[1].l.localeCompare(b[1].l)).map(([k,v])=>[k,v.l])].map(([v,l])=>`<button class="chip ${(LIB.mtype||'all')===v?'on':''}" data-act="lib" data-k="mtype" data-val="${v}">${l} <small>${v==='all'?S.media.length:S.media.filter(m=>m.type===v).length}</small></button>`).join('')}</div>`:''}
-      <div class="seg" aria-label="Status">${[['all','All'],['open','Not finished'],['done','Finished']].map(([v,l])=>`<button class="${LIB.status===v?'on':''}" data-act="lib" data-k="status" data-val="${v}">${l}</button>`).join('')}</div>
+      ${LIB.kind==='note'?'':`<div class="seg" aria-label="Status">${[['all','All'],['open','Not finished'],['done','Finished']].map(([v,l])=>`<button class="${LIB.status===v?'on':''}" data-act="lib" data-k="status" data-val="${v}">${l}</button>`).join('')}</div>`}
     </div>
     <label class="sort-sel">Sort<select id="lib-sort" aria-label="Sort library">${SORTS.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,l])=>`<option value="${v}" ${LIB.sort===v?'selected':''}>${g}: ${l}</option>`).join('')}</optgroup>`).join('')}</select></label>
   </div>
@@ -1633,7 +1655,7 @@ V.medium=id=>{
     ${readSection(m)}
     <section><div class="sec-h"><h2>Notes · ${ns.length}</h2><button class="btn btn-ghost" data-act="create-note" data-media="${id}">${ic('add')}New note</button></div>
       ${ns.length?`<div class="note-list"${ORD('notes:m:'+id)}>${applyOrder('notes:m:'+id,ns,n=>n.id).map(n=>noteRow(n)).join('')}</div>`:'<p class="empty">No notes yet.</p>'}</section>
-    ${(()=>{ const rn=S.notes.filter(n=>(n.related||[]).some(r=>r.k==='m'&&r.id===id)); return rn.length?`<section><div class="sec-h"><h2>In research notes · ${rn.length}</h2></div><div class="note-list"${ORD('rn:m:'+id)}>${applyOrder('rn:m:'+id,rn,n=>n.id).map(n=>noteRow(n)).join('')}</div></section>`:''; })()}
+    ${inResearchSection('m',id)}
     <section><div class="sec-h"><h2>Moments · ${ms.length}</h2></div>
       <div class="passages"${ORD('moments:'+id,1)}>${applyOrder('moments:'+id,ms,x=>x.id).map(x=>`<div class="passage" data-oid="${x.id}">${ic('quote')}<div><p>${esc(x.text)}</p><span class="pg">${m.type==='article'?'at '+fmtTime(x.at)+' reading time':fmtTime(x.at)}</span></div><button class="icon-btn" data-act="del-moment" data-id="${x.id}" aria-label="Delete moment">${ic('trash')}</button></div>`).join('')}
       <form class="add-moment" id="add-moment"><input class="inp" id="mo-at" placeholder="${m.type==='album'?'12:40':m.type==='movie'?'1:12:40':'4:05'}" aria-label="Timestamp, minutes:seconds"><input class="inp" id="mo-text" placeholder="${m.type==='album'?'A track, a lyric idea, a feeling':m.type==='movie'?'A scene, a shot, a line':'What stood out, and why'}" aria-label="Moment"><button class="btn btn-ghost" type="submit">${ic('add')}Add</button></form></div></section>
@@ -3327,6 +3349,11 @@ const ACT={
     const n={id:uid('n'),bookId:b.id,mediaId:null,title:r.theme,tags:[],html:`<p></p>`,updated:Date.now(),related:[]}; S.notes.push(n); r.noteId=n.id; persist(); go('note',n.id); },
   'site-save':()=>saveToSite(),
   'acct-signup':()=>accountSheet('signup'),
+  'lib-notes':()=>{ LIB.kind='note'; saveLib(); go('library'); },
+  'rn-link':a=>{ const k=a.dataset.k, id=a.dataset.id, o=k==='b'?book(id):medium(id); if(!o) return; const have=new Set(notesAbout(k,id).map(n=>n.id));
+    openPicker(a,{placeholder:'Find a research note, or name a new one', allowNew:true, items:researchNotes().filter(n=>!have.has(n.id)).map(n=>({id:n.id,label:n.title||'Untitled note',sub:relNames(n).slice(0,2).join(', ')||'Research note'})), empty:'No research notes match. Type a title to start one.',
+      onPick:nid=>{ const n=note(nid); n.related=[...(n.related||[]),{k,id}]; n.updated=Date.now(); persist(); render(); toast('Added to “'+(n.title||'Untitled note')+'”'); },
+      onNew:title=>{ const n={id:uid('n'),bookId:null,mediaId:null,title,tags:[],html:'',created:Date.now(),updated:Date.now(),related:[{k,id}]}; S.notes.push(n); persist(); go('note',n.id); toast('New research note on '+o.title); } }); },
   'tr-find':()=>{ const m=medium(route.id); if(m) trFind(m); },
   'tr-pick':a=>{ const m=medium(route.id); if(!m) return; m.pickTitle=a.dataset.t; m.title=a.dataset.t; trFind(m); },
   'tr-paste':()=>{ const m=medium(route.id); if(m) pasteSheet(m); },
