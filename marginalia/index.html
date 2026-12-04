@@ -940,6 +940,28 @@ button,a,label,input,select,textarea,.chip{-webkit-tap-highlight-color:transpare
 .tr-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tr-choices .chip{white-space:normal;text-align:left;height:auto}
 @media (max-width:560px){ .tr-body{font-size:17px} .tr-body.timed .tr-p{padding-left:0;padding-top:28px} .tr-t{top:0} .embed[style*="9/16"]{max-width:100%} }
+/* branch browser */
+.bb-quote{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 8px 8px 0;font-family:var(--read);font-size:15px;line-height:1.4;color:var(--ink)}
+.bb-search{padding:8px 12px}
+.bb-path{display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:2px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
+.bb-path::-webkit-scrollbar{display:none}
+.bb-crumb{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--accent-ink,var(--accent));flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.bb-crumb .ic{width:15px;height:15px}
+button.bb-crumb:hover{background:var(--tint)}
+.bb-crumb.now{color:var(--ink)}
+.bb-sep{color:var(--faint);flex:none}
+.bb-list{display:flex;flex-direction:column;max-height:min(46vh,380px);overflow:auto;margin:0 -4px;padding:0 4px}
+.bb-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:2px 0}
+.bb-open{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 6px;border-radius:10px;min-height:52px}
+.bb-open:hover{background:var(--hover,var(--tint))}
+.bb-open .ic{width:18px;height:18px;color:var(--accent-2)}
+.bb-open b{display:block;font-weight:600;font-size:15px;line-height:1.25}
+.bb-open small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bb-chev{font-style:normal;font-size:22px;color:var(--faint);line-height:1}
+.bb-link{padding:6px 14px;font-size:13px}
+.sheet .bb-search{flex-direction:row;align-items:center;gap:10px;font-weight:400;color:var(--ink)}
+.bb-search input{font-size:15px}
+.bb-foot #bb-here{white-space:normal;text-align:center;line-height:1.25;max-width:70%}
 /* mind map sources: research notes and highlighted references for an idea */
 .src-head{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .src-head small{font-size:12px;color:var(--faint);letter-spacing:.04em}
@@ -1750,7 +1772,7 @@ function runCmd(cmd, btn, n){
 /* ---------- branches as sources: notes and highlighted references linked to mind map ideas ---------- */
 let pendingNode=null, pendingRef=null; // open a map on a given idea, or a note at a given reference
 const nodeNoteIds=x=>[...new Set([x.noteId,...(x.noteIds||[])].filter(id=>id&&note(id)))];
-const branchName=(m,x)=>(m.title||'Mind map')+' › '+x.label;
+const branchName=(m,x)=>pathOf(m,x).join(' › ');
 function refsFor(mapId,nodeId){ return (S.refs||[]).filter(r=>r.mapId===mapId&&r.nodeId===nodeId&&note(r.noteId)); }
 function sourceCount(m,x){ return nodeNoteIds(x).length+refsFor(m.id,x.id).length; }
 function attachNote(x,id){ if(!x.noteId) x.noteId=id; else if(x.noteId!==id){ x.noteIds=[...new Set([...(x.noteIds||[]),id])]; } }
@@ -1774,15 +1796,57 @@ function linkSelectionToBranch(btn,n){
   const inRef=closestSel('mark.ref'); if(inRef&&(s.isCollapsed||!s.rangeCount)){ const r=(S.refs||[]).find(x=>x.id===inRef.dataset.r); if(r){ pendingNode={mapId:r.mapId,nodeId:r.nodeId}; go('map',r.mapId); } return; }
   if(!s.rangeCount||s.isCollapsed||!body.contains(s.anchorNode)){ toast('Select the words you want to link to a branch'); return; }
   const range=s.getRangeAt(0).cloneRange(), quote=range.toString().replace(/\s+/g,' ').trim(); if(!quote){ toast('Select some text first'); return; }
-  const items=[]; S.maps.forEach(m=>m.nodes.forEach(x=>items.push({id:m.id+'|'+x.id,label:x.label,sub:(m.title||'Mind map')+(x.root?' · main idea':'')})));
-  if(!items.length){ toast('Make a mind map first'); return; }
-  const pre=S.maps.find(m=>m.bookId&&m.bookId===n.bookId); if(pre) items.sort((a,b)=>(b.id.startsWith(pre.id+'|'))-(a.id.startsWith(pre.id+'|')));
-  openPicker(btn,{placeholder:'Find a branch on your mind maps', items, empty:'No ideas match. Try another word.',
-    onPick:key=>{ const [mapId,nodeId]=key.split('|'), m=mapOf(mapId), x=m&&m.nodes.find(y=>y.id===nodeId); if(!x) return;
-      const id=uid('r'); const marks=wrapRange(range,{class:'hl ref','data-r':id},body); if(!marks.length){ toast('Select some text first'); return; }
-      getSelection().removeAllRanges(); S.refs=S.refs||[]; S.refs.push({id,noteId:n.id,mapId,nodeId,quote:quote.length>280?quote.slice(0,277)+'…':quote,created:Date.now()});
-      n.html=body.innerHTML; n.updated=Date.now(); persist(); renderNoteBranches(n); toast('Linked to '+branchName(m,x)); } });
+  getSelection().removeAllRanges(); branchBrowser(n,range,quote);
 }
+/* ---------- branch browser: pick an idea by walking down its path, like choosing a file in folders ---------- */
+const kidsOf=(m,id)=>m.nodes.filter(x=>x.parent===id&&x.id!==id);
+function ancestry(m,x){ const out=[]; let cur=x, guard=0; while(cur&&guard++<50){ out.unshift(cur); cur=cur.parent&&m.nodes.find(y=>y.id===cur.parent); } return out; }
+function pathOf(m,x){ const chain=ancestry(m,x).filter(y=>!(y.root&&y.label.trim().toLowerCase()===(m.title||'').trim().toLowerCase())); return [m.title||'Mind map',...chain.map(y=>y.label)]; }
+function branchBrowser(n,range,quote){
+  let at={mapId:null,nodeId:null}, q='';
+  const pre=S.maps.find(m=>m.bookId&&(m.bookId===n.bookId||(n.related||[]).some(r=>r.k==='b'&&r.id===m.bookId)));
+  if(pre) at={mapId:pre.id,nodeId:null};
+  sheet(`<h2>Link to branch</h2>
+    <blockquote class="bb-quote">${esc(quote.length>160?quote.slice(0,157)+'…':quote)}</blockquote>
+    <label class="search-box bb-search">${ic('search')}<input id="bb-q" placeholder="Search every branch" autocomplete="off" aria-label="Search branches"></label>
+    <nav class="bb-path" id="bb-path" aria-label="Path"></nav>
+    <div class="bb-list" id="bb-list" role="list"></div>
+    <div class="sheet-row bb-foot"><button type="button" class="btn btn-quiet" data-act="close-sheet">Cancel</button><button type="button" class="btn btn-primary" id="bb-here" hidden></button></div>`, s=>{
+    const list=$('#bb-list',s), path=$('#bb-path',s), here=$('#bb-here',s), qi=$('#bb-q',s);
+    const m=()=>at.mapId&&mapOf(at.mapId), node=()=>{ const mm=m(); return mm&&(at.nodeId?mm.nodes.find(y=>y.id===at.nodeId):mm.nodes.find(y=>y.root)); };
+    const refN=(mm,x)=>refsFor(mm.id,x.id).length;
+    const row=(mm,x,showPath)=>{ const kids=kidsOf(mm,x.id).length, r=refN(mm,x);
+      return `<div class="bb-row" role="listitem"><button class="bb-open" data-open="${mm.id}|${x.id}" ${kids?'':'data-leaf="1"'}>${ic(kids?'tree':'edit')}<span><b>${esc(x.label)}</b><small>${showPath?esc(pathOf(mm,x).slice(0,-1).join(' › ')):(kids?kids+' branch'+(kids===1?'':'es'):'No branches')}${r?` · ${r} reference${r===1?'':'s'}`:''}</small></span>${kids&&!showPath?'<i class="bb-chev" aria-hidden="true">›</i>':''}</button>
+        <button class="btn btn-ghost bb-link" data-link="${mm.id}|${x.id}">Link</button></div>`; };
+    function draw(){
+      const mm=m();
+      if(q){ const lo=q.toLowerCase(), hits=[]; S.maps.forEach(mp=>mp.nodes.forEach(x=>{ if(x.label.toLowerCase().includes(lo)||(mp.title||'').toLowerCase().includes(lo)&&x.root) hits.push([mp,x]); }));
+        path.innerHTML=`<span class="bb-crumb now">Results for “${esc(q)}”</span>`; here.hidden=true;
+        list.innerHTML=hits.slice(0,40).map(([mp,x])=>row(mp,x,true)).join('')||'<p class="pick-empty">No branches match. Try another word.</p>'; return; }
+      if(!mm){ path.innerHTML=`<span class="bb-crumb now">${ic('tree')}Mind maps</span>`; here.hidden=true;
+        list.innerHTML=S.maps.map(mp=>{ const rt=mp.nodes.find(y=>y.root)||mp.nodes[0]; const k=kidsOf(mp,rt.id).length;
+          return `<div class="bb-row" role="listitem"><button class="bb-open" data-map="${mp.id}">${ic('tree')}<span><b>${esc(mp.title||'Mind map')}</b><small>${k} branch${k===1?'':'es'} · ${mp.nodes.length} ideas</small></span><i class="bb-chev" aria-hidden="true">›</i></button></div>`; }).join('')||'<p class="pick-empty">Make a mind map first.</p>'; return; }
+      const cur=node(), chain=ancestry(mm,cur);
+      path.innerHTML=`<button class="bb-crumb" data-crumb="maps">${ic('tree')}Mind maps</button>`+chain.map((x,i)=>{ const last=i===chain.length-1; const label=x.root?(mm.title||x.label):x.label;
+        return `<span class="bb-sep" aria-hidden="true">›</span>${last?`<span class="bb-crumb now" aria-current="location">${esc(label)}</span>`:`<button class="bb-crumb" data-crumb="${x.root?'root':x.id}">${esc(label)}</button>`}`; }).join('');
+      here.hidden=false; here.textContent=cur.root?'Link to the whole map':'Link to “'+(cur.label.length>28?cur.label.slice(0,26)+'…':cur.label)+'”'; here.dataset.link=mm.id+'|'+cur.id;
+      const kids=kidsOf(mm,cur.id);
+      list.innerHTML=kids.map(x=>row(mm,x,false)).join('')||`<p class="pick-empty">“${esc(cur.label)}” has no branches of its own. Link here, or go back up the path.</p>`;
+      path.scrollLeft=path.scrollWidth; }
+    function link(key){ const [mapId,nodeId]=key.split('|'), mm=mapOf(mapId), x=mm&&mm.nodes.find(y=>y.id===nodeId); if(!x) return;
+      const body=$('#note-body'), id=uid('r'); const marks=wrapRange(range,{class:'hl ref','data-r':id},body); if(!marks.length){ toast('Select some text first'); closeSheet(); return; }
+      S.refs=S.refs||[]; S.refs.push({id,noteId:n.id,mapId,nodeId,quote:quote.length>280?quote.slice(0,277)+'…':quote,created:Date.now()});
+      n.html=body.innerHTML; n.updated=Date.now(); persist(); closeSheet(); renderNoteBranches(n); toast('Linked to '+pathOf(mm,x).join(' › ')); }
+    s.addEventListener('click',e=>{
+      const mp=e.target.closest('[data-map]'); if(mp){ at={mapId:mp.dataset.map,nodeId:null}; draw(); list.scrollTop=0; return; }
+      const op=e.target.closest('[data-open]'); if(op){ const [mapId,nodeId]=op.dataset.open.split('|'); if(op.dataset.leaf&&!q){ link(op.dataset.open); return; } q=''; qi.value=''; at={mapId,nodeId}; draw(); list.scrollTop=0; return; }
+      const cr=e.target.closest('[data-crumb]'); if(cr){ const c=cr.dataset.crumb; if(c==='maps') at={mapId:null,nodeId:null}; else if(c==='root') at.nodeId=null; else at.nodeId=c; draw(); list.scrollTop=0; return; }
+      const lk=e.target.closest('[data-link]'); if(lk){ link(lk.dataset.link); } });
+    qi.oninput=()=>{ q=qi.value.trim(); draw(); };
+    qi.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const b=list.querySelector('[data-link]'); if(b) b.click(); } };
+    draw(); });
+}
+
 function noteBranchesHTML(n){ const bs=branchesOfNote(n.id); if(!bs.length) return '';
   return `<div class="bl-group"><h3>Sourced on mind maps · ${bs.length}</h3><div class="bl-list">${bs.map(b=>`<button class="bl-item" data-branch="${b.m.id}|${b.x.id}">${ic('tree')}<span>${esc(branchName(b.m,b.x))}${b.refs?` <small class="bl-n">${b.refs} reference${b.refs===1?'':'s'}</small>`:''}</span></button>`).join('')}</div></div>`; }
 function renderNoteBranches(n){ const el=$('#note-branches'); if(el) el.innerHTML=noteBranchesHTML(n); }
