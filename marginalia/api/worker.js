@@ -1,7 +1,8 @@
 // Marginalia accounts API: a Cloudflare Worker on the free plan, with a D1 database bound as DB.
 // Profiles are anonymous: a unique username and a password, nothing else. Each profile keeps
 // one library (the app's saved state as JSON) so it can be opened in any browser. No email,
-// name or IP address is stored.
+// name or IP address is stored. It also has a small reader (/fetch) so the app can load
+// podcast feeds, transcripts and articles that browsers can't fetch from other sites.
 const ORIGINS = ['https://1006udm.github.io', 'http://localhost:8765'];
 const SESSION_DAYS = 90;
 const MAX_LIBRARY = 1_800_000;   // characters; D1 rows top out at 2 MB
@@ -86,6 +87,25 @@ export default {
         }
         if (row.failed) await env.DB.prepare('UPDATE users SET failed = 0 WHERE username = ?').bind(u).run();
         return json({ username: row.username, token: await newSession(env, row.username) });
+      }
+
+      // Reader: loads a public page, podcast feed or transcript for the app, which browsers
+      // can't fetch from other sites themselves. Text only, browsers on the portfolio only.
+      if (req.method === 'GET' && path === '/fetch') {
+        if (!origin) return json({ error: 'origin' }, 403);
+        let target; try { target = new URL(url.searchParams.get('url') || ''); } catch (e) { return json({ error: 'bad_url' }, 400); }
+        const host = target.hostname.toLowerCase();
+        if (!/^https?:$/.test(target.protocol) || target.username || /^(localhost|0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('workers.dev') || host.includes(':'))
+          return json({ error: 'bad_url' }, 400);
+        const r = await fetch(target.toString(), { redirect: 'follow', headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; MarginaliaReader/1.0; +https://1006udm.github.io/Portfolio/marginalia/)',
+          'Accept': 'text/html,application/xhtml+xml,application/rss+xml,application/xml;q=0.9,text/xml,text/vtt,application/x-subrip,application/json,text/plain;q=0.8,*/*;q=0.3' },
+          cf: { cacheTtl: 1800, cacheEverything: true } });
+        const type = (r.headers.get('Content-Type') || '').toLowerCase();
+        if (type && !/(text\/|xml|json|subrip|vtt)/.test(type)) return json({ error: 'type' }, 415);
+        if (Number(r.headers.get('Content-Length') || 0) > 8e6) return json({ error: 'too_big' }, 413);
+        return new Response(r.body, { status: r.ok ? 200 : 502, headers: { ...cors, 'Content-Type': type || 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=1800', 'X-Final-Url': r.url, 'Access-Control-Expose-Headers': 'X-Final-Url' } });
       }
 
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
