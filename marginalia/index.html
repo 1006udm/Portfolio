@@ -940,6 +940,33 @@ button,a,label,input,select,textarea,.chip{-webkit-tap-highlight-color:transpare
 .tr-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tr-choices .chip{white-space:normal;text-align:left;height:auto}
 @media (max-width:560px){ .tr-body{font-size:17px} .tr-body.timed .tr-p{padding-left:0;padding-top:28px} .tr-t{top:0} .embed[style*="9/16"]{max-width:100%} }
+/* mind map sources: research notes and highlighted references for an idea */
+.src-head{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.src-head small{font-size:12px;color:var(--faint);letter-spacing:.04em}
+.src-head b{font-family:var(--display);font-size:22px;line-height:1.2;color:var(--ink)}
+.src-sec{display:flex;flex-direction:column;gap:8px}
+.src-h{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.src-note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.src-open{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:10px 4px 10px 12px;min-height:48px}
+.src-open .ic{width:18px;height:18px;color:var(--accent-2)}
+.src-open b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-open small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-open:hover b{color:var(--accent-ink,var(--accent))}
+.src-x{width:36px;height:36px;border-radius:50%;color:var(--faint);font-size:18px}
+.src-x:hover{color:var(--danger);background:var(--tint)}
+.src-acts{display:flex;flex-wrap:wrap;gap:6px}
+.src-acts .btn{padding:7px 12px;font-size:13px}
+.src-ref{margin:0;border-left:3px solid var(--accent);background:var(--paper);border-radius:0 10px 10px 0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.src-ref blockquote{margin:0;font-family:var(--read);font-size:15.5px;line-height:1.45}
+.src-ref figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.src-go{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--accent-ink,var(--accent));text-align:left}
+.src-go .ic{width:14px;height:14px}
+.src-go:hover{text-decoration:underline}
+.src-ref .src-x{width:30px;height:30px;font-size:16px}
+.note-body mark.ref{background:color-mix(in srgb,var(--leaf,#b1d1a0) 45%,transparent);border-bottom:2px solid var(--accent);border-radius:2px}
+.node-note{width:auto!important;min-width:24px;padding:0 5px;gap:3px;display:inline-flex!important;align-items:center}
+.node-note i{font-style:normal;font:700 11px var(--ui)}
+.bl-item small.bl-n{color:var(--faint);font-size:11.5px;margin-left:4px}
 .back-port{display:inline-block;align-self:flex-start;margin:-8px 0 -10px 8px;font-size:12px;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
 .back-port:hover{color:var(--ink);border-color:var(--ink)}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
@@ -1001,7 +1028,7 @@ function seed(){
   ];
   const notes=[
     {id:'n1',bookId:'b1',title:'Trees as the main characters',tags:['structure','time'],updated:now-2*H,
-     html:'<p>The book is split into <span class="sc">Roots, Trunk, Crown</span> and <span class="sc">Seeds</span>, and the people only make sense once you see that the trees are the real protagonists. <mark class="hl cm" data-c="c1">Human lives are short episodes inside a much slower plot.</mark></p><blockquote>My reading: the form of the novel copies the growth of a tree. Separate roots first, then one shared trunk.</blockquote><p>Connects to <a class="wikilink" data-note="n4" href="#">Feedback loops in forests</a> and to the idea of delays in <a class="wikilink" data-note="n3" href="#">Stocks and flows</a>.</p>'},
+     html:'<p>The book is split into <span class="sc">Roots, Trunk, Crown</span> and <span class="sc">Seeds</span>, and <mark class="hl ref" data-r="r1">the people only make sense once you see that the trees are the real protagonists</mark>. <mark class="hl cm" data-c="c1">Human lives are short episodes inside a much slower plot.</mark></p><blockquote>My reading: the form of the novel copies the growth of a tree. Separate roots first, then one shared trunk.</blockquote><p>Connects to <a class="wikilink" data-note="n4" href="#">Feedback loops in forests</a> and to the idea of delays in <a class="wikilink" data-note="n3" href="#">Stocks and flows</a>.</p>'},
     {id:'n2',bookId:'b2',title:'Reciprocity as a way of knowing',tags:['reciprocity','ecology'],updated:now-26*H,
      html:'<p>Kimmerer sets scientific observation next to Indigenous knowledge and treats them as two lenses, not rivals. The recurring question is what we owe back for what we take.</p><p>Idea to research: how does a <em>gift economy</em> handle scarcity? Compare with the stock-and-flow framing in <a class="wikilink" data-note="n3" href="#">Stocks and flows</a>.</p>'},
     {id:'n3',bookId:'b3',title:'Stocks and flows',tags:['systems','models'],updated:now-3*D,
@@ -1069,7 +1096,8 @@ function seed(){
   notes.push({id:'a1',bookId:null,mediaId:null,title:'What trees know about time',tags:['time','ecology'],updated:now-6*H,related:[{k:'b',id:'b1'},{k:'b',id:'b3'}],
     article:{status:'draft',subtitle:'Example draft built from your notes. Edit it or delete it.',publishedAt:null,substackAt:null},
     html:'<p>Two books on my shelf keep circling the same idea from opposite ends: a novel told on the timescale of trees, and a primer on how systems change slowly and then all at once.</p><p>In <a class="wikilink" data-note="n1" href="#">Trees as the main characters</a> I wrote that human lives are short episodes inside a much slower plot. <a class="wikilink" data-note="n3" href="#">Stocks and flows</a> gives that feeling a shape: a forest is a stock that took centuries to fill and can drain in a few years.</p><p>What would it mean to read, and to plan, on tree time?</p>'});
-  return {ver:7,books,notes,passages,maps,media,moments:[],hopes,comments,substack:null,zip:'',storeCache:{}};
+  const refs=[{id:'r1',noteId:'n1',mapId:'m1',nodeId:'st',quote:'the people only make sense once you see that the trees are the real protagonists',created:now-2*H}];
+  return {ver:7,books,notes,passages,maps,media,moments:[],hopes,comments,refs,substack:null,zip:'',storeCache:{}};
 }
 
 const KEY='marginalia.v1';
@@ -1127,6 +1155,7 @@ if(S.ver<7){ // links out, covers, bookstores, articles and Substack
   if(S.zip===undefined) S.zip=''; if(!S.storeCache) S.storeCache={};
   S.ver=7; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
 }
+if(!Array.isArray(S.refs)) S.refs=[];
 addEventListener('pagehide',()=>{ clearTimeout(saveT); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} });
 /* theme */
 let theme='romantic';
@@ -1159,7 +1188,7 @@ function srcOf(n){ if(n.mediaId&&medium(n.mediaId)) return medium(n.mediaId).tit
 const notesFor = id => S.notes.filter(n=>n.bookId===id).sort((a,b)=>b.updated-a.updated);
 const linksOut = n => [...new Set([...(n.html||'').matchAll(/data-note="([^"]+)"/g)].map(m=>m[1]))].filter(id=>id!==n.id && note(id));
 const backlinks = id => S.notes.filter(n=>n.id!==id && linksOut(n).includes(id));
-const linkCount = () => S.notes.reduce((a,n)=>a+linksOut(n).length,0) + S.maps.reduce((a,m)=>a+m.nodes.filter(x=>x.noteId).length,0);
+const linkCount = () => S.notes.reduce((a,n)=>a+linksOut(n).length,0) + S.maps.reduce((a,m)=>a+m.nodes.reduce((c,x)=>c+nodeNoteIds(x).length,0),0) + (S.refs||[]).length;
 const allTags = () => { const c={}; S.notes.forEach(n=>(n.tags||[]).forEach(t=>c[t]=(c[t]||0)+1)); return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])); };
 
 /* ---------- routing ---------- */
@@ -1385,7 +1414,7 @@ function relatedRow(n){
 }
 V.note=id=>{
   const n=note(id);
-  const bl=backlinks(id), out=linksOut(n).map(note), onMaps=S.maps.filter(m=>m.nodes.some(x=>x.noteId===id));
+  const bl=backlinks(id), out=linksOut(n).map(note);
   return `<div class="page narrow note-page">
     <div class="ed-top"><button class="back" data-act="back">${ic('back')}Back</button><span class="grow"></span>
       <select class="book-select" id="note-book" aria-label="Source" ${isArticle(n)?'hidden':''}>${'<option value="">Research note</option><optgroup label="Books">'+S.books.map(b=>`<option value="b:${b.id}" ${!n.mediaId&&n.bookId===b.id?'selected':''}>${esc(b.title)}</option>`).join('')+'</optgroup><optgroup label="Media">'+S.media.map(m=>`<option value="m:${m.id}" ${n.mediaId===m.id?'selected':''}>${esc(m.title)}</option>`).join('')+'</optgroup>'}</select>
@@ -1408,12 +1437,13 @@ V.note=id=>{
       <span class="sep"></span>
       <button class="tb" data-cmd="highlight" title="Highlight">${ic('highlight')}</button>
       <button class="tb wide" data-cmd="comment" title="Highlight and comment in the margin">${ic('comment')}<span>Comment</span></button>
+      <button class="tb wide" data-cmd="branch" title="Link the selected words to a branch on a mind map">${ic('tree')}<span>Link to branch</span></button>
     </div>
     <div class="note-wrap" id="note-wrap"><div class="note-body" id="note-body" contenteditable="true" spellcheck="true">${n.html||''}</div><aside class="margin" id="margin" aria-label="Margin comments"></aside></div>
     <div class="backlinks">
       <div class="bl-group"><h3>Linked from · ${bl.length}</h3><div class="bl-list">${bl.map(x=>`<button class="bl-item" data-go="note:${x.id}">${ic('edit')}${esc(x.title)}</button>`).join('')||'<span class="pick-empty" style="padding:0">No other notes link here yet. Use the link button in another note.</span>'}</div></div>
       ${out.length?`<div class="bl-group"><h3>Links to · ${out.length}</h3><div class="bl-list">${out.map(x=>`<button class="bl-item" data-go="note:${x.id}">${ic('link')}${esc(x.title)}</button>`).join('')}</div></div>`:''}
-      ${onMaps.length?`<div class="bl-group"><h3>On mind maps</h3><div class="bl-list">${onMaps.map(m=>`<button class="bl-item" data-go="map:${m.id}">${ic('tree')}${esc(m.title)}</button>`).join('')}</div></div>`:''}
+      <div id="note-branches">${noteBranchesHTML(n)}</div>
     </div>
   </div>`;
 };
@@ -1657,15 +1687,18 @@ function mountNote(n){
   const fitTitle=()=>{ title.style.height='auto'; title.style.height=title.scrollHeight+'px'; }; fitTitle(); requestAnimationFrame(fitTitle);
   title.oninput=()=>{ if(/\n/.test(title.value)) title.value=title.value.replace(/\n+/g,' '); n.title=title.value; fitTitle(); changed(); };
   title.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); body.focus(); } };
-  body.oninput=()=>{ n.html=body.innerHTML; changed(); };
+  body.oninput=()=>{ n.html=body.innerHTML; changed(); syncRefs(n); };
   $('#note-book').onchange=e=>{ const [k,id]=e.target.value.split(':'); n.bookId=k==='b'?id:null; n.mediaId=k==='m'?id:null; changed(); };
   done.onclick=()=>{ n.html=body.innerHTML; done.classList.remove('live'); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} toast('Saved'); back(); };
   const trash=$('#trash-note'); let armed=false, armT;
   trash.onclick=()=>{ if(!armed){ armed=true; trash.classList.add('confirm'); trash.innerHTML=ic('trash')+'Delete?'; armT=setTimeout(()=>{ armed=false; trash.classList.remove('confirm'); trash.innerHTML=ic('trash'); },3000); return; }
-    clearTimeout(armT); S.notes=S.notes.filter(x=>x.id!==n.id); S.maps.forEach(m=>m.nodes.forEach(x=>{ if(x.noteId===n.id) delete x.noteId; })); persist(); toast('Note deleted'); back(); };
+    clearTimeout(armT); S.notes=S.notes.filter(x=>x.id!==n.id); S.maps.forEach(m=>m.nodes.forEach(x=>detachNote(x,n.id))); S.refs=(S.refs||[]).filter(r=>r.noteId!==n.id); persist(); toast('Note deleted'); back(); };
   const ti=$('#tag-inp');
   ti.onkeydown=e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); const t=ti.value.trim().replace(/^#/,'').toLowerCase().replace(/\s+/g,'-'); if(t && !(n.tags||[]).includes(t)){ n.tags=[...(n.tags||[]),t]; changed(); rerenderTags(n); } ti.value=''; } };
-  body.addEventListener('click',e=>{ const l=e.target.closest('a.wikilink'); if(l){ e.preventDefault(); if(note(l.dataset.note)) go('note',l.dataset.note); else toast('That note was deleted'); } });
+  $('#note-branches').addEventListener('click',e=>{ const b=e.target.closest('[data-branch]'); if(!b) return; const [mapId,nodeId]=b.dataset.branch.split('|'); pendingNode={mapId,nodeId}; go('map',mapId); });
+  if(pendingRef){ const mk=body.querySelector(`mark[data-r="${pendingRef}"]`); pendingRef=null; if(mk){ setTimeout(()=>{ mk.scrollIntoView({block:'center',behavior:'smooth'}); body.querySelectorAll(`mark[data-r="${mk.dataset.r}"]`).forEach(x=>x.classList.add('flash')); setTimeout(()=>body.querySelectorAll('mark.flash').forEach(x=>x.classList.remove('flash')),1800); },120); } }
+  body.addEventListener('click',e=>{ const rf=e.target.closest('mark.ref'); if(rf&&getSelection().isCollapsed){ const r=(S.refs||[]).find(x=>x.id===rf.dataset.r), m=r&&mapOf(r.mapId), x=m&&m.nodes.find(y=>y.id===r.nodeId); if(x) toast('Cited on '+branchName(m,x)+'. Use Link to branch to open it.'); }
+    const l=e.target.closest('a.wikilink'); if(l){ e.preventDefault(); if(note(l.dataset.note)) go('note',l.dataset.note); else toast('That note was deleted'); } });
   body.addEventListener('keyup',saveSel); body.addEventListener('mouseup',saveSel);
   const tb=$('#toolbar');
   tb.addEventListener('mousedown',e=>{ if(e.target.closest('.tb')) e.preventDefault(); });
@@ -1701,6 +1734,7 @@ function runCmd(cmd, btn, n){
   if(cmd==='image'){ saveSel(); $('#img-file').click(); return; }
   if(cmd==='highlight'){ noteMargin&&noteMargin.highlight(); return; }
   if(cmd==='comment'){ noteMargin&&noteMargin.comment(); return; }
+  if(cmd==='branch'){ linkSelectionToBranch(btn,n); return; }
   if(cmd==='link'){
     const selText = savedRange && body.contains(savedRange.startContainer) ? savedRange.toString() : '';
     openPicker(btn,{placeholder:'Find a note, or paste a URL', allowUrl:true, allowNew:true,
@@ -1712,6 +1746,48 @@ function runCmd(cmd, btn, n){
     });
   }
 }
+
+/* ---------- branches as sources: notes and highlighted references linked to mind map ideas ---------- */
+let pendingNode=null, pendingRef=null; // open a map on a given idea, or a note at a given reference
+const nodeNoteIds=x=>[...new Set([x.noteId,...(x.noteIds||[])].filter(id=>id&&note(id)))];
+const branchName=(m,x)=>(m.title||'Mind map')+' › '+x.label;
+function refsFor(mapId,nodeId){ return (S.refs||[]).filter(r=>r.mapId===mapId&&r.nodeId===nodeId&&note(r.noteId)); }
+function sourceCount(m,x){ return nodeNoteIds(x).length+refsFor(m.id,x.id).length; }
+function attachNote(x,id){ if(!x.noteId) x.noteId=id; else if(x.noteId!==id){ x.noteIds=[...new Set([...(x.noteIds||[]),id])]; } }
+function detachNote(x,id){ if(x.noteId===id){ const rest=(x.noteIds||[]).filter(i=>i!==id); x.noteId=rest.shift()||undefined; if(!x.noteId) delete x.noteId; x.noteIds=rest; } else x.noteIds=(x.noteIds||[]).filter(i=>i!==id); }
+// branches a note belongs to: notes written for an idea, and ideas its highlights point to
+function branchesOfNote(id){ const out=[];
+  S.maps.forEach(m=>m.nodes.forEach(x=>{ const viaNote=nodeNoteIds(x).includes(id), refs=(S.refs||[]).filter(r=>r.noteId===id&&r.mapId===m.id&&r.nodeId===x.id);
+    if(viaNote||refs.length) out.push({m,x,note:viaNote,refs:refs.length}); }));
+  return out; }
+function srcPanelHTML(m,x){
+  const notes=nodeNoteIds(x).map(note), refs=refsFor(m.id,x.id);
+  const noteRow=n=>`<div class="src-note"><button class="src-open" data-src-note="${n.id}">${ic('edit')}<span><b>${esc(n.title||'Untitled note')}</b><small>${esc(plain(n.html).slice(0,90)||'Empty note')}</small></span></button><button class="src-x" data-src-unlink="${n.id}" aria-label="Unlink this note" title="Unlink">×</button></div>`;
+  const refRow=r=>{ const n=note(r.noteId); return `<figure class="src-ref"><blockquote>${esc(r.quote)}</blockquote><figcaption><button class="src-go" data-src-ref="${r.id}">${ic('edit')}${esc(n.title||'Untitled note')}</button><button class="src-x" data-src-unref="${r.id}" aria-label="Remove this reference" title="Remove reference">×</button></figcaption></figure>`; };
+  return `<div class="ip-body"><div class="src-head"><small>${esc(m.title||'Mind map')}</small><b>${esc(x.label)}</b></div>
+    <div class="src-sec"><div class="src-h">Research notes · ${notes.length}</div>${notes.map(noteRow).join('')||'<p class="ip-empty">No notes for this idea yet.</p>'}
+      <div class="src-acts"><button class="btn btn-primary" data-src-new>${ic('add')}New note</button><button class="btn btn-ghost" data-src-link>${ic('link')}Link a note</button></div></div>
+    <div class="src-sec"><div class="src-h">References · ${refs.length}</div>${refs.map(refRow).join('')||'<p class="ip-empty">Highlight words in any research note and choose <b>Link to branch</b> to cite them here.</p>'}</div></div>`; }
+// in a note: link the selected words to an idea on any map
+function linkSelectionToBranch(btn,n){
+  const body=$('#note-body'); restoreSel(); const s=getSelection();
+  const inRef=closestSel('mark.ref'); if(inRef&&(s.isCollapsed||!s.rangeCount)){ const r=(S.refs||[]).find(x=>x.id===inRef.dataset.r); if(r){ pendingNode={mapId:r.mapId,nodeId:r.nodeId}; go('map',r.mapId); } return; }
+  if(!s.rangeCount||s.isCollapsed||!body.contains(s.anchorNode)){ toast('Select the words you want to link to a branch'); return; }
+  const range=s.getRangeAt(0).cloneRange(), quote=range.toString().replace(/\s+/g,' ').trim(); if(!quote){ toast('Select some text first'); return; }
+  const items=[]; S.maps.forEach(m=>m.nodes.forEach(x=>items.push({id:m.id+'|'+x.id,label:x.label,sub:(m.title||'Mind map')+(x.root?' · main idea':'')})));
+  if(!items.length){ toast('Make a mind map first'); return; }
+  const pre=S.maps.find(m=>m.bookId&&m.bookId===n.bookId); if(pre) items.sort((a,b)=>(b.id.startsWith(pre.id+'|'))-(a.id.startsWith(pre.id+'|')));
+  openPicker(btn,{placeholder:'Find a branch on your mind maps', items, empty:'No ideas match. Try another word.',
+    onPick:key=>{ const [mapId,nodeId]=key.split('|'), m=mapOf(mapId), x=m&&m.nodes.find(y=>y.id===nodeId); if(!x) return;
+      const id=uid('r'); const marks=wrapRange(range,{class:'hl ref','data-r':id},body); if(!marks.length){ toast('Select some text first'); return; }
+      getSelection().removeAllRanges(); S.refs=S.refs||[]; S.refs.push({id,noteId:n.id,mapId,nodeId,quote:quote.length>280?quote.slice(0,277)+'…':quote,created:Date.now()});
+      n.html=body.innerHTML; n.updated=Date.now(); persist(); renderNoteBranches(n); toast('Linked to '+branchName(m,x)); } });
+}
+function noteBranchesHTML(n){ const bs=branchesOfNote(n.id); if(!bs.length) return '';
+  return `<div class="bl-group"><h3>Sourced on mind maps · ${bs.length}</h3><div class="bl-list">${bs.map(b=>`<button class="bl-item" data-branch="${b.m.id}|${b.x.id}">${ic('tree')}<span>${esc(branchName(b.m,b.x))}${b.refs?` <small class="bl-n">${b.refs} reference${b.refs===1?'':'s'}</small>`:''}</span></button>`).join('')}</div></div>`; }
+function renderNoteBranches(n){ const el=$('#note-branches'); if(el) el.innerHTML=noteBranchesHTML(n); }
+// keep references in step with the note: a highlight deleted while editing removes its reference
+function syncRefs(n){ if(!S.refs||!S.refs.length) return; const before=S.refs.length; S.refs=S.refs.filter(r=>r.noteId!==n.id||String(n.html||'').includes('data-r="'+r.id+'"')); if(S.refs.length!==before) renderNoteBranches(n); }
 
 /* ---------- picker ---------- */
 let picker=null;
@@ -1728,9 +1804,9 @@ function openPicker(anchor, o){
     const items=o.items.filter(i=>i.label.toLowerCase().includes(lo)).slice(0,8);
     let h='';
     if(t && o.allowUrl && /^https?:\/\/\S+$/i.test(t)) h+=`<button class="pick" data-url="1">${ic('link')}<span>Link to ${esc(t)}</span><small>Web page</small></button>`;
-    h+=items.map(i=>`<button class="pick" data-id="${i.id}">${ic('edit')}<span>${esc(i.label)}</span><small>${esc(i.sub||'')}</small></button>`).join('');
+    h+=items.map(i=>`<button class="pick" data-id="${i.id}">${ic(o.icon||'edit')}<span>${esc(i.label)}</span><small>${esc(i.sub||'')}</small></button>`).join('');
     if(t && o.allowNew && !/^https?:/i.test(t) && !o.items.some(i=>i.label.toLowerCase()===lo)) h+=`<button class="pick" data-new="1">${ic('add')}<span>New note “${esc(t)}”</span><small>Create and link</small></button>`;
-    list.innerHTML=h||'<p class="pick-empty">No notes match. Type a title to create one.</p>'; };
+    list.innerHTML=h||`<p class="pick-empty">${esc(o.empty||'No notes match. Type a title to create one.')}</p>`; };
   q.oninput=draw; draw(); q.focus();
   list.onclick=e=>{ const b=e.target.closest('.pick'); if(!b) return; const t=q.value.trim(); closePicker(); if(b.dataset.url) o.onUrl(t); else if(b.dataset.new) o.onNew(t); else o.onPick(b.dataset.id); };
   q.onkeydown=e=>{ if(e.key==='Escape') closePicker(); if(e.key==='Enter'){ e.preventDefault(); const b=list.querySelector('.pick'); if(b) b.click(); } };
@@ -2216,7 +2292,7 @@ async function pwKey(username,pw){ const te=new TextEncoder(); const key=await c
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('marginalia|'+username.toLowerCase()),iterations:150000},key,256);
   return btoa(String.fromCharCode(...new Uint8Array(bits))); }
 function libPayload(){ const c=Object.assign({},S); delete c.storeCache; delete c.nearCache; return JSON.stringify(c); }
-function adoptLib(data,updated){ if(!data||!Array.isArray(data.books)) return; S=data; ['media','moments','hopes','comments','reminders','notes','passages','maps'].forEach(k=>{ if(!Array.isArray(S[k])) S[k]=[]; });
+function adoptLib(data,updated){ if(!data||!Array.isArray(data.books)) return; S=data; ['media','moments','hopes','comments','reminders','notes','passages','maps','refs'].forEach(k=>{ if(!Array.isArray(S[k])) S[k]=[]; });
   acct.base=updated; saveAcct(); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} hist.length=0; if(!valid(route)) route={v:'home'}; render(); }
 function setSync(msg){ syncMsg=msg; syncAt=Date.now(); const el=$('#acct-sync'); if(el) el.textContent=syncLine(); }
 function syncLine(){ return syncBusy?'Syncing…':syncMsg?syncMsg+(syncMsg==='Synced'?' '+ago(syncAt):''):''; }
@@ -2775,7 +2851,7 @@ V.map=id=>{
         <button class="mt" id="mt-link" title="Interlink two ideas">${ic('connect')}<span class="l">Interlink</span></button>
         <button class="mt" id="mt-unstack" title="Spread a stack of ideas back out">${ic('menu')}<span class="l">Unstack</span></button>
         <button class="mt" id="mt-rename">${ic('edit')}<span class="l">Rename</span></button>
-        <button class="mt" id="mt-note" title="Attach a note">${ic('link')}<span class="l">Note</span></button>
+        <button class="mt" id="mt-note" title="Research notes and references for the selected idea">${ic('edit')}<span class="l">Sources</span></button>
         <button class="mt" id="mt-del" aria-label="Delete idea">${ic('trash')}</button>
         <span class="mt-sep"></span>
         <button class="mt" id="mt-occ" title="Show where the selected idea occurs in your texts">${ic('quote')}<span class="l">Where it occurs</span></button>
@@ -2866,16 +2942,16 @@ function mountMap(m){
 
   function renderNodes(){
     G=mapGens(m); const {piles}=world(0);
-    layer.innerHTML=m.nodes.map(n=>{ const b=base(n), ln=n.noteId&&note(n.noteId), pile=piles[n.id], y=b?b.y:n.y;
+    layer.innerHTML=m.nodes.map(n=>{ const b=base(n), sc=sourceCount(m,n), pile=piles[n.id], y=b?b.y:n.y;
       const cls=['node', n.root?'root':'idea', b?'stacked':'', pile?'pile':'', n.id===sel?'sel':''].filter(Boolean).join(' ');
-      return `<div class="${cls}" data-id="${n.id}"><span class="lbl">${esc(n.label)}</span>${pile?`<span class="pile-n" title="${pile.length+1} ideas stacked here">${pile.length+1}</span>`:''}${ln?`<button class="node-note" data-note="${n.noteId}" title="Open “${esc(ln.title)}”" aria-label="Open linked note">${ic('edit')}</button>`:''}</div>`; }).join('');
+      return `<div class="${cls}" data-id="${n.id}"><span class="lbl">${esc(n.label)}</span>${pile?`<span class="pile-n" title="${pile.length+1} ideas stacked here">${pile.length+1}</span>`:''}${sc?`<button class="node-note" data-src="${n.id}" title="${sc} source${sc===1?'':'s'}: research notes and references" aria-label="Open sources">${ic('edit')}<i>${sc}</i></button>`:''}</div>`; }).join('');
     dirty=true; updateUI();
   }
   function updateUI(){
     const s=sel&&nd(sel);
     layer.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.id===sel));
     $('#mt-link').classList.toggle('on',linkMode);
-    ['mt-link','mt-rename','mt-note'].forEach(i=>$('#'+i).disabled=!s); $('#mt-ideas').classList.toggle('on',pmode==='rec'); $('#mt-occ').classList.toggle('on',pmode==='occ');
+    ['mt-link','mt-rename'].forEach(i=>$('#'+i).disabled=!s); $('#mt-ideas').classList.toggle('on',pmode==='rec'); $('#mt-occ').classList.toggle('on',pmode==='occ'); $('#mt-note').classList.toggle('on',pmode==='src');
     $('#mt-del').disabled=!s||s.root;
     $('#mt-unstack').disabled=!(s&&(base(s)||pileOf(s).length));
     const sw=$('#mc-sway'); sw.classList.toggle('on',sway); sw.setAttribute('aria-pressed',String(sway)); sw.textContent=sway?'Sway':'Still';
@@ -2884,7 +2960,8 @@ function mountMap(m){
       : 'Drag the background to turn the map in 3D. Drag ideas to move them, and drop one on another to stack them. Scroll or pinch to zoom.';
     dirty=true;
   }
-  function select(id){ sel=id; if(!id) linkMode=false; updateUI(); if(pmode==='occ'&&id){ occLabel=null; renderPanel(); } }
+  function select(id){ sel=id; if(!id) linkMode=false; updateUI(); if(pmode==='occ'&&id){ occLabel=null; renderPanel(); }
+    if(pmode==='src') renderPanel(); else if(id&&!linkMode&&!pmode){ const x=nd(id); if(x&&sourceCount(m,x)) openPanel('src'); } }
   function rename(x){
     const el=layer.querySelector(`.node[data-id="${x.id}"] .lbl`); if(!el) return;
     el.contentEditable='true'; el.focus(); const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r);
@@ -2920,7 +2997,10 @@ function mountMap(m){
   function renderPanel(){
     if(!pmode) return;
     const s=sel&&nd(sel);
-    const tabs=`<div class="ip-tabs"><button class="${pmode==='rec'?'on':''}" data-p="rec">Recommended</button><button class="${pmode==='occ'?'on':''}" data-p="occ">Where it occurs</button><button class="ip-x" data-p="x" aria-label="Close panel">×</button></div>`;
+    const tabs=`<div class="ip-tabs"><button class="${pmode==='src'?'on':''}" data-p="src">Sources</button><button class="${pmode==='rec'?'on':''}" data-p="rec">Recommended</button><button class="${pmode==='occ'?'on':''}" data-p="occ">Where it occurs</button><button class="ip-x" data-p="x" aria-label="Close panel">×</button></div>`;
+    if(pmode==='src'){
+      if(!s){ panel.innerHTML=tabs+`<div class="ip-body"><p class="ip-empty">Select an idea to see its research notes and the highlighted references linked to it.</p></div>`; return; }
+      panel.innerHTML=tabs+srcPanelHTML(m,s); return; }
     if(pmode==='rec'){
       const terms=recommendTerms(), onMap=new Set(m.nodes.flatMap(n=>contentKeys(n.label)));
       const list=terms.filter(t=>posF==='all'||t.pos===posF).slice(0,30);
@@ -2940,6 +3020,15 @@ function mountMap(m){
   panel.addEventListener('click',e=>{
     const p=e.target.closest('[data-p]'); if(p){ if(p.dataset.p==='x') closePanel(); else { pmode=p.dataset.p; if(pmode==='occ'&&sel) occLabel=null; renderPanel(); updateUI(); } return; }
     const ps=e.target.closest('[data-pos]'); if(ps){ posF=ps.dataset.pos; renderPanel(); return; }
+    const x=sel&&nd(sel);
+    const on=e.target.closest('[data-src-note]'); if(on){ go('note',on.dataset.srcNote); return; }
+    const or=e.target.closest('[data-src-ref]'); if(or){ const r=(S.refs||[]).find(y=>y.id===or.dataset.srcRef); if(r){ pendingRef=r.id; go('note',r.noteId); } return; }
+    const ul=e.target.closest('[data-src-unlink]'); if(ul&&x){ detachNote(x,ul.dataset.srcUnlink); persist(); renderNodes(); renderPanel(); toast('Note unlinked from this idea'); return; }
+    const ur=e.target.closest('[data-src-unref]'); if(ur){ const r=(S.refs||[]).find(y=>y.id===ur.dataset.srcUnref); if(r){ const n=note(r.noteId); if(n){ const d=document.createElement('div'); d.innerHTML=n.html; d.querySelectorAll(`mark[data-r="${r.id}"]`).forEach(mk=>{ mk.classList.remove('ref'); mk.removeAttribute('data-r'); if(!mk.dataset.c) mk.replaceWith(...mk.childNodes); }); n.html=d.innerHTML; } S.refs=S.refs.filter(y=>y!==r); persist(); renderNodes(); renderPanel(); toast('Reference removed'); } return; }
+    if(e.target.closest('[data-src-new]')&&x){ const nn={id:uid('n'),bookId:m.bookId||null,mediaId:null,title:x.label,tags:[],html:'',updated:Date.now(),related:[]}; S.notes.push(nn); attachNote(x,nn.id); persist(); go('note',nn.id); toast('New research note for '+branchName(m,x)); return; }
+    const lk=e.target.closest('[data-src-link]'); if(lk&&x){ const have=new Set(nodeNoteIds(x));
+      openPicker(lk,{placeholder:'Find a note to link to “'+x.label+'”', allowNew:false, items:S.notes.filter(n=>!have.has(n.id)).map(n=>({id:n.id,label:n.title||'Untitled',sub:srcOf(n)||'Research note'})), empty:'No other notes match.',
+        onPick:id=>{ attachNote(x,id); persist(); renderNodes(); renderPanel(); toast('Linked “'+(note(id).title||'Untitled')+'”'); } }); return; }
     const a=e.target.closest('[data-add]'); if(a){ const w=a.dataset.add; addIdea(w.charAt(0).toUpperCase()+w.slice(1),true); renderPanel(); return; }
     const t=e.target.closest('[data-term]'); if(t){ occLabel=t.dataset.term; pmode='occ'; renderPanel(); updateUI(); } });
   function unstack(){
@@ -3004,7 +3093,7 @@ function mountMap(m){
   stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
   stage.addEventListener('contextmenu',e=>e.preventDefault());
   stage.addEventListener('wheel',e=>{ e.preventDefault(); view.zoom=clamp(view.zoom*Math.exp(-e.deltaY*0.0015),0.3,2.5); dirty=true; },{passive:false});
-  stage.addEventListener('click',e=>{ const b=e.target.closest('.node-note'); if(b){ e.stopPropagation(); go('note',b.dataset.note); } });
+  stage.addEventListener('click',e=>{ const b=e.target.closest('.node-note'); if(b){ e.stopPropagation(); select(b.dataset.src); openPanel('src'); } });
 
   $('#mt-add').onclick=()=>addIdea();
   $('#mt-ideas').onclick=()=>{ if(pmode==='rec') closePanel(); else openPanel('rec'); };
@@ -3013,13 +3102,7 @@ function mountMap(m){
   $('#mt-unstack').onclick=unstack;
   $('#mt-rename').onclick=()=>{ if(sel) rename(nd(sel)); };
   $('#mt-del').onclick=del;
-  $('#mt-note').onclick=e=>{ const x=sel&&nd(sel); if(!x) return;
-    openPicker(e.currentTarget,{placeholder:'Attach a note to “'+x.label+'”', allowNew:true,
-      items:S.notes.map(n=>({id:n.id,label:n.title||'Untitled',sub:srcOf(n)||'Research note'})),
-      onPick:id=>{ x.noteId=id; persist(); renderNodes(); toast('Note attached: “'+note(id).title+'”'); },
-      onNew:title=>{ const nn={id:uid('n'),bookId:m.bookId||null,title,tags:[],html:'',updated:Date.now()}; S.notes.push(nn); x.noteId=nn.id; persist(); renderNodes(); toast('Created “'+title+'”. Tap the pencil on the idea to write it.'); } });
-    setTimeout(()=>{ const q=$('#picker-q'); if(q&&!q.value){ q.value=x.label; q.dispatchEvent(new Event('input')); q.select(); } },10);
-  };
+  $('#mt-note').onclick=()=>{ if(pmode==='src') closePanel(); else openPanel('src'); };
   $('#mc-in').onclick=()=>{ view.zoom=clamp(view.zoom*1.2,0.3,2.5); dirty=true; };
   $('#mc-out').onclick=()=>{ view.zoom=clamp(view.zoom/1.2,0.3,2.5); dirty=true; };
   $('#mc-reset').onclick=()=>{ view.yaw=DEF.yaw; view.pitch=DEF.pitch; fit(); };
@@ -3037,6 +3120,7 @@ function mountMap(m){
   }
   const ro=window.ResizeObserver?new ResizeObserver(()=>resize()):null;
   readCol(); resize(); fit(); renderNodes();
+  if(pendingNode&&pendingNode.mapId===m.id&&nd(pendingNode.nodeId)){ const id=pendingNode.nodeId; pendingNode=null; setTimeout(()=>{ select(id); openPanel('src'); },60); } else pendingNode=null;
   if(ro) ro.observe(stage); else addEventListener('resize',resize);
   requestAnimationFrame(loop);
 }
